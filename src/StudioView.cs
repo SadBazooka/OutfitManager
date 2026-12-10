@@ -178,8 +178,8 @@ namespace OutfitManager
             // Move the softbox lights with the camera so the back of an outfit is also visible.
             lightRig = new GameObject("Studio light rig").transform;
             lightRig.SetParent(studioCamera.transform, false);
-            AddLight(new Vector3(-1.4f, 1.2f, -2.2f), layer, 3.4f);
-            AddLight(new Vector3(1.6f, 0.6f, -1.8f), layer, 1.7f);
+            AddLight(new Vector3(-1.4f, 1.2f, -2.2f), layer, 2.5f);
+            AddLight(new Vector3(1.6f, 0.6f, -1.8f), layer, 1.25f);
             Resize();
             studioCamera.enabled = true;
         }

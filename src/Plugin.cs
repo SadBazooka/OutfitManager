@@ -23,7 +23,7 @@ namespace OutfitManager
     {
         internal const string Id = "local.spt.outfitmanager";
         internal const string DisplayName = "Outfit Manager";
-        internal const string Version = "1.11.1";
+        internal const string Version = "1.11.2";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Gear;
         internal static ConfigEntry<int> GallerySize;

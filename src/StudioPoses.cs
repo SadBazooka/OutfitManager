@@ -11,9 +11,10 @@ namespace OutfitManager
     {
         private const int ArmedPose = 3;
         private const int InspectWeapon = 6;
+        internal const string IdleState = "GUI.GUI_IDLE";
         internal static readonly string[] PoseNames = { "Idle", "Lookout", "Alert", "Weapon in hands", "Glance around", "Check hand", "Inspect weapon" };
         private static readonly string[] PoseStates =
-            { "GUI.GUI_IDLE", "GUI.LookOut", "GUI.LookOut_Alert", null, "GUI.LookOut_Subtle", "GUI.WeaponCheck_Melee" };
+            { IdleState, "GUI.LookOut", "GUI.LookOut_Alert", null, "GUI.LookOut_Subtle", "GUI.WeaponCheck_Melee" };
 
         internal int PoseIndex { get; private set; }
         internal string PoseName => PoseNames[PoseIndex];

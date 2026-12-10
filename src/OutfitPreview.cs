@@ -48,15 +48,13 @@ namespace OutfitManager
             GameObject stage = null;
             try
             {
-                var visual = profile.GetVisualEquipmentState(gear);
+                var visual = profile.GetVisualEquipmentState(false);
                 var clothes = new BodyCustomization(visual.Customization);
                 var solver = Singleton<CustomizationSolver>.Instance;
                 solver.GetSuite(new MongoID(top)).SetClothingsToProfile(clothes);
                 solver.GetSuite(new MongoID(bottom)).SetClothingsToProfile(clothes);
 
-                var equipment = visual.Equipment;
-                if (!gear)
-                    equipment = new InventoryEquipment(equipment.Id, (InventoryEquipmentTemplate)equipment.Template);
+                var equipment = PortraitEquipment(visual.Equipment, gear);
                 var dressed = new PlayerVisualRepresentation(visual.Info, clothes, equipment);
 
                 stage = new GameObject("Outfit thumbnail studio");
@@ -66,10 +64,7 @@ namespace OutfitManager
                 await loader.Load(dressed, null, 0f, ThirdPersonCustomizationFilter.Default, null,
                     request.Token, Vector3.zero, stage.transform, layer, false, null, false);
                 request.Token.ThrowIfCancellationRequested();
-                // Give Unity an animation update before taking the still.
-                await Task.Yield();
-                request.Token.ThrowIfCancellationRequested();
-                thumbnails[key] = Capture(stage, loader.PlayerBody, layer);
+                thumbnails[key] = Capture(stage, loader.PlayerBody, loader.ModelPlayerPoser.GetComponent<Animator>(), layer);
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested) { }
             catch (Exception error)
@@ -94,10 +89,40 @@ namespace OutfitManager
             }
         }
 
-        private static Texture2D Capture(GameObject stage, PlayerBody body, int layer)
+        private static InventoryEquipment PortraitEquipment(InventoryEquipment worn, bool showGear)
+        {
+            var copy = new InventoryEquipment(MongoID.Generate(), (InventoryEquipmentTemplate)worn.Template);
+            if (!showGear)
+                return copy;
+
+            // Only worn gear enters the portrait. The native loader draws any weapon it finds.
+            foreach (var slot in InventoryEquipment.AllVisualSlotNames)
+            {
+                var item = worn.GetSlot(slot)?.ContainedItem;
+                if (item != null)
+                    copy.GetSlot(slot).AddWithoutRestrictions(item.CloneVisibleItem());
+            }
+            return copy;
+        }
+
+        private static Texture2D Capture(GameObject stage, PlayerBody body, Animator animator, int layer)
         {
             const int width = 224;
             const int height = 320;
+            // This offscreen model has no active camera until the still is taken.
+            var previousCulling = animator.cullingMode;
+            try
+            {
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var gui = animator.GetLayerIndex("GUI");
+                var idle = Animator.StringToHash(StudioView.IdleState);
+                if (gui < 0 || !animator.HasState(gui, idle))
+                    throw new InvalidOperationException("The PMC animator has no menu idle pose.");
+                animator.SetLayerWeight(gui, 1f);
+                animator.Play(idle, gui, 0f);
+                animator.Update(0f);
+            }
+            finally { animator.cullingMode = previousCulling; }
             var origin = stage.transform.position;
             var head = body.PlayerBones?.Head;
             var headHeight = head != null ? head.position.y - origin.y : 1.7f;
