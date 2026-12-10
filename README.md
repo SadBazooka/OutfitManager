@@ -28,4 +28,4 @@ Each PMC’s outfits are stored in `BepInEx/config/OutfitManager/<profile-id>.js
 
 ## Build
 
-Clone into `<SPT>/source/OutfitManager` and run `.\build.ps1` with the .NET SDK installed. The output is `bin/OutfitManager.dll`. [MIT license](LICENSE).
+Clone into `<SPT>/source/OutfitManager` and run `.\scripts\build.ps1` from that folder with the .NET SDK installed. The output is `bin/OutfitManager.dll`. [MIT license](LICENSE).
