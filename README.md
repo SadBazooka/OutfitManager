@@ -2,19 +2,19 @@
 
 Save your PMC’s top and pants as a named outfit in SPT 4.1.6. Use the fitting room to try unlocked clothing with your gear before saving.
 
-[![BEAR PMC wearing the Cultist Hunter top and P-40 pants in the Factory fitting room](screenshots/v1.11.2-fitting-room.jpg)](https://i.imgur.com/sQTgnnv.jpeg)
+[![Trying on clothing in the fitting room](screenshots/v1.11.2-fitting-room.jpg)](https://imgur.com/yTCPjBJ)
 
 **Gallery.** Open **Outfit Manager** from the Overall screen to see your saved sets. Click a card to equip it, use the pencil to edit it, or toggle **Show gear** to preview your equipped gear over the clothing.
 
-![Four outfits in the gallery with the PMC standing at ease](screenshots/v1.11.2-gallery.png)
+[![Saved outfits in the gallery](screenshots/v1.11.2-gallery.png)](https://imgur.com/ZgWdv4b)
 
 **Quick switch.** On **Character → Overall**, open **Outfits** and hover over a name to see its preview beside the list. Click to equip the top and pants together.
 
-![Expanded Outfits dropdown with Island scout highlighted and its preview beside the list](screenshots/v1.11.2-outfit-hover.png)
+[![Outfit preview beside the preset dropdown](screenshots/v1.11.2-outfit-hover.png)](https://imgur.com/iyRKz5Y)
 
 **Clothing preview.** Hover over a top or a pair of pants in the regular Overall dropdowns to see it together with the other half of your current outfit.
 
-![Slipknot tee previewed with the PMC’s current pants](screenshots/v1.11.2-clothing-hover.png)
+[![Clothing preview in the Overall dropdown](screenshots/v1.11.2-clothing-hover.png)](https://imgur.com/RKj5Dm4)
 
 ## Install
 
