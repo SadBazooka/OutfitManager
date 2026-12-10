@@ -23,11 +23,12 @@ namespace OutfitManager
     {
         internal const string Id = "local.spt.outfitmanager";
         internal const string DisplayName = "Outfit Manager";
-        internal const string Version = "1.10.1";
+        internal const string Version = "1.11.0";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Gear;
         internal static ConfigEntry<int> GallerySize;
         internal static ConfigEntry<string> Background;
+        internal static ConfigEntry<int> BackgroundWidth, BackgroundHeight;
         void Awake()
         {
             Log = Logger;
@@ -35,6 +36,11 @@ namespace OutfitManager
             Gear = Config.Bind("Preview", "ShowGear", false, "Show your equipped gear in outfit previews.");
             Background = Config.Bind("FittingRoom", "Background", "Hideout",
                 new ConfigDescription("Background used in the fitting room.", new AcceptableValueList<string>(FittingBackdrop.Names)));
+            var scaleRange = new AcceptableValueRange<int>(75, 150);
+            BackgroundWidth = Config.Bind("FittingRoom", "Background width (%)", 100, new ConfigDescription(
+                "Horizontal scale of the fitting room background. 100 fits the current window automatically.", scaleRange));
+            BackgroundHeight = Config.Bind("FittingRoom", "Background height (%)", 100, new ConfigDescription(
+                "Vertical scale of the fitting room background. 100 fits the current window automatically.", scaleRange));
             GallerySize = Config.Bind("Gallery", "PreviewSize", 3, new ConfigDescription(
                 "Size of outfit pictures in the gallery.", new AcceptableValueRange<int>(1, 5)));
             new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
