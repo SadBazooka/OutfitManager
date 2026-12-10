@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace OutfitPresets
 {
-    [BepInPlugin("local.spt.outfitpresets", "Outfit Manager", "1.9.2")]
+    [BepInPlugin("local.spt.outfitpresets", "Outfit Manager", "1.10.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;

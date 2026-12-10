@@ -30,7 +30,9 @@ In **Outfit Manager**, select **Create new outfit** to open the full-screen fitt
 
 Drag the model to rotate it, right-drag to pan, and scroll to zoom. Under **Pose**, select **Inspect weapon** to watch the PMC examine the equipped firearm. The animation repeats while selected. **Weapon in hands** uses the usual menu stance.
 
-Under **Background**, choose Hideout, Slate or Olive. The fitting room remembers your choice.
+Under **Background**, choose **Factory**, **Woods** or **The Lab** for a blurred view of Tarkov's own menu panoramas. The PMC and clothing catalog stay sharp. These options work with or without Menu Overhaul. **Hideout**, **Slate** and **Olive** are also available. The fitting room remembers its own selection.
+
+[Compare the Woods menu panorama with the fitting room blur](screenshots/v1.10-menu-blur.jpg)
 
 Open **Try gear** and pick a slot to open the game's **Available** window, the same picker used on the Gear screen. Drag the title bar, search by name, or switch between the grid and text list. Click an item to try it on. Visually identical copies share a tile. **Show gear** controls the worn equipment independently of the pose.
 

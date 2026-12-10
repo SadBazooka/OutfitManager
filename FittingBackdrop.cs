@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,9 +7,10 @@ namespace OutfitPresets
 {
     internal sealed class FittingBackdrop : MaskableGraphic
     {
-        internal static readonly string[] Names = { "Hideout", "Slate", "Olive" };
+        internal static readonly string[] Names = new[] { "Hideout", "Slate", "Olive" }.Concat(MenuPanorama.Names).ToArray();
         Transform panorama;
         string selected;
+        RawImage menuPicture;
 
         internal static FittingBackdrop Attach(RectTransform room)
         {
@@ -28,11 +30,34 @@ namespace OutfitPresets
             return graphic;
         }
 
-        internal void Select(string name)
+        internal async void Select(string name)
         {
             selected = Array.IndexOf(Names, name) >= 0 ? name : Names[0];
-            if (panorama) panorama.gameObject.SetActive(selected == Names[0]);
+            var index = Array.IndexOf(MenuPanorama.Names, selected);
+            if (panorama) panorama.gameObject.SetActive(selected == Names[0] || index >= 0);
+            if (menuPicture) menuPicture.enabled = false;
             SetVerticesDirty();
+            if (index < 0) return;
+            try
+            {
+                var photo = await MenuPanorama.Get(index);
+                if (!this || selected != name) return;
+                if (!menuPicture)
+                {
+                    var layer = new GameObject("Menu panorama", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+                    layer.transform.SetParent(transform, false);
+                    menuPicture = layer.GetComponent<RawImage>();
+                    menuPicture.raycastTarget = false;
+                    menuPicture.color = new Color32(205, 205, 205, 255);
+                    var fitter = layer.GetComponent<AspectRatioFitter>();
+                    fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                    fitter.aspectRatio = (float)photo.width / photo.height;
+                }
+                if (panorama) panorama.gameObject.SetActive(false);
+                menuPicture.texture = photo;
+                menuPicture.enabled = true;
+            }
+            catch (Exception error) { Plugin.Log.LogWarning("Could not display " + name + " panorama: " + error); }
         }
 
         protected override void OnPopulateMesh(VertexHelper mesh)
