@@ -6,7 +6,7 @@ using EFT.Customization;
 using EFT.UI;
 using HarmonyLib;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal static class Clothing
     {

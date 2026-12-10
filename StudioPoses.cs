@@ -5,7 +5,7 @@ using EFT.UI;
 using HarmonyLib;
 using UnityEngine;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed partial class StudioView
     {

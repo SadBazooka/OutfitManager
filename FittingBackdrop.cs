@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed class FittingBackdrop : MaskableGraphic
     {

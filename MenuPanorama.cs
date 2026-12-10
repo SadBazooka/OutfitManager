@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal static class MenuPanorama
     {

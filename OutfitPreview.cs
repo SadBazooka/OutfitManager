@@ -8,7 +8,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using UnityEngine;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed class OutfitPreview : MonoBehaviour
     {

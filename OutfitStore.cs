@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed class Outfit
     {

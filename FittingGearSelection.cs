@@ -7,7 +7,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed class FittingGearSelection : MonoBehaviour, SelectableItemContext.ISelectionContext
     {
@@ -26,7 +26,7 @@ namespace OutfitPresets
             var rackTags = Type.GetType("DrakiaXYZ.EquipFromWeaponRack.Patches.TagWeaponRackPatch, DrakiaXYZ-EquipFromWeaponRack");
             var writer = rackTags == null ? null : AccessTools.DeclaredMethod(rackTags,"PatchPostfix",new[] {typeof(object)});
             if (writer != null)
-                new Harmony("local.spt.outfitpresets").Patch(writer,
+                new Harmony(Plugin.Id).Patch(writer,
                     prefix:new HarmonyMethod(typeof(FittingGearSelection),nameof(ShowRackTags)));
         }
 

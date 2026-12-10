@@ -4,7 +4,7 @@ using System.Linq;
 using EFT;
 using EFT.InventoryLogic;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed class FittingGear
     {

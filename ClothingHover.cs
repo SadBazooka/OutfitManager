@@ -4,7 +4,7 @@ using EFT.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed partial class OutfitPicker
     {

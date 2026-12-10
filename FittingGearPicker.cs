@@ -7,7 +7,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed partial class OutfitPicker
     {

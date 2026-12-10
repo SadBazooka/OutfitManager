@@ -8,5 +8,5 @@ $references = Get-ChildItem "$managed/*.dll"
 $references += Get-Item "$game/BepInEx/core/BepInEx.dll","$game/BepInEx/core/0Harmony.dll"
 $output = New-Item -ItemType Directory -Path "$PSScriptRoot/bin" -Force
 $sources = (Get-ChildItem "$PSScriptRoot/*.cs").FullName
-& dotnet $compiler /nologo /noconfig /nostdlib+ /deterministic+ /optimize+ /target:library "/out:$output/OutfitPresets.dll" @($references | ForEach-Object { "/reference:$($_.FullName)" }) @sources
+& dotnet $compiler /nologo /noconfig /nostdlib+ /deterministic+ /optimize+ /target:library "/out:$output/OutfitManager.dll" @($references | ForEach-Object { "/reference:$($_.FullName)" }) @sources
 if ($LASTEXITCODE) { throw "Compilation failed ($LASTEXITCODE)." }

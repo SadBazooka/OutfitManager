@@ -11,7 +11,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed class CatalogThumbnail : MonoBehaviour
     {

@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     [RequireComponent(typeof(RawImage))]
     internal sealed partial class StudioView : MonoBehaviour, IDragHandler, IScrollHandler

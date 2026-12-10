@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -9,11 +10,20 @@ using EFT.UI;
 using HarmonyLib;
 using UnityEngine;
 
-namespace OutfitPresets
+[assembly: AssemblyTitle(OutfitManager.Plugin.DisplayName)]
+[assembly: AssemblyProduct(OutfitManager.Plugin.DisplayName)]
+[assembly: AssemblyVersion(OutfitManager.Plugin.Version)]
+[assembly: AssemblyFileVersion(OutfitManager.Plugin.Version)]
+
+namespace OutfitManager
 {
-    [BepInPlugin("local.spt.outfitpresets", "Outfit Manager", "1.10.0")]
+    [BepInPlugin(Id, DisplayName, Version)]
+    [BepInIncompatibility(PreviousInstall.PluginId)]
     public sealed class Plugin : BaseUnityPlugin
     {
+        internal const string Id = "local.spt.outfitmanager";
+        internal const string DisplayName = "Outfit Manager";
+        internal const string Version = "1.10.1";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Gear;
         internal static ConfigEntry<int> GallerySize;
@@ -21,12 +31,13 @@ namespace OutfitPresets
         void Awake()
         {
             Log = Logger;
+            PreviousInstall.Migrate(Config, Log);
             Gear = Config.Bind("Preview", "ShowGear", false, "Show your equipped gear in outfit previews.");
             Background = Config.Bind("FittingRoom", "Background", "Hideout",
                 new ConfigDescription("Background used in the fitting room.", new AcceptableValueList<string>(FittingBackdrop.Names)));
             GallerySize = Config.Bind("Gallery", "PreviewSize", 3, new ConfigDescription(
                 "Size of outfit pictures in the gallery.", new AcceptableValueRange<int>(1, 5)));
-            new Harmony("local.spt.outfitpresets").PatchAll(typeof(Plugin).Assembly);
+            new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
             Log.LogInfo($"{Info.Metadata.Name} loaded.");
         }
     }
@@ -42,7 +53,7 @@ namespace OutfitPresets
                 if (isInMatching || currentProfile == null || currentProfile.Info.Side == EPlayerSide.Savage)
                     return;
                 Clothing.Bind(__instance, currentProfile);
-                var store = new OutfitStore(Path.Combine(BepInEx.Paths.ConfigPath, "OutfitPresets"), currentProfile.Id);
+                var store = new OutfitStore(Path.Combine(BepInEx.Paths.ConfigPath, "OutfitManager"), currentProfile.Id);
                 var preview = Component<OutfitPreview>(__instance.gameObject);
                 preview.Bind(__instance);
                 Component<OutfitPicker>(__instance.gameObject).Bind(__instance, new OutfitController(__instance, store), preview);

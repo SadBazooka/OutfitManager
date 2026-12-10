@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     internal sealed class OutfitHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
@@ -52,7 +52,7 @@ namespace OutfitPresets
             lowerAnchor = panel._lowerButtonDropDown.transform as RectTransform;
             this.controller = controller;
             this.preview = preview;
-            root = Box(screen.transform, "Outfit presets", 0, 0, 0, 0);
+            root = Box(screen.transform, "Outfit Manager", 0, 0, 0, 0);
             Stretch(root);
             BuildRow(screen, panel);
         }

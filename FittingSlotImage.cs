@@ -3,7 +3,7 @@ using EFT.UI.DragAndDrop;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace OutfitPresets
+namespace OutfitManager
 {
     [RequireComponent(typeof(Image))]
     internal sealed class FittingSlotImage : MonoBehaviour

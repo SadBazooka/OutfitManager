@@ -4,9 +4,11 @@ Save your PMC's top and pants together under a name. Hover over a preset on **Ch
 
 ## Install on SPT 4.1.6
 
-1. Close the game client and obtain the Outfit Manager installation ZIP for your version. Published packages are on the [Releases page](https://github.com/SadBazooka/SPT-OutfitPresets/releases).
-2. Extract the archive into the SPT folder containing EscapeFromTarkov.exe. The plugin belongs at `BepInEx/plugins/OutfitPresets/OutfitPresets.dll`.
+1. Close the game client and obtain the Outfit Manager installation ZIP for your version. Published packages are on the [Releases page](https://github.com/SadBazooka/OutfitManager/releases).
+2. Extract the archive into the SPT folder containing EscapeFromTarkov.exe. The plugin belongs at `BepInEx/plugins/OutfitManager/OutfitManager.dll`.
 3. Start the client and open **Character → Overall**.
+
+**Upgrading from 1.10.0 or earlier?** With the client closed, remove the previous plugin DLL before extracting the new ZIP. Leave the files in `BepInEx/config` in place. On first launch, Outfit Manager moves your settings and all PMC preset files to their new paths. If both versions already have data for the same profile, the current file takes priority and the previous file is kept in a backup folder.
 
 ## Use
 
@@ -52,16 +54,16 @@ Enter a name above the catalog and select **Save outfit** to create a preset. To
 
 Press **F12** and open **Outfit Manager** to adjust preview settings. Both paths below are relative to the SPT folder containing `EscapeFromTarkov.exe`.
 
-- **Saved outfits** — `BepInEx/config/OutfitPresets/<profile-id>.json`. The mod creates a file for each PMC when you save that PMC's first outfit. Back up this folder to keep your named presets.
-- **Preview settings** — `BepInEx/config/local.spt.outfitpresets.cfg`. In `[Preview]`, `ShowGear` controls whether equipped gear appears in previews (default `false`). In `[Gallery]`, `PreviewSize` sets thumbnail size from 1 to 5 (default 3). In `[FittingRoom]`, `Background` stores your selected backdrop (default `Hideout`).
+- **Saved outfits** — `BepInEx/config/OutfitManager/<profile-id>.json`. The mod creates a file for each PMC when you save that PMC's first outfit. Back up this folder to keep your named presets.
+- **Preview settings** — `BepInEx/config/local.spt.outfitmanager.cfg`. In `[Preview]`, `ShowGear` controls whether equipped gear appears in previews (default `false`). In `[Gallery]`, `PreviewSize` sets thumbnail size from 1 to 5 (default 3). In `[FittingRoom]`, `Background` stores your selected backdrop (default `Hideout`).
 
 ## VirusTotal
 
-[View the VirusTotal report for OutfitPresets.dll from release 1.3.0](https://www.virustotal.com/gui/file/56b430b46b750da26e5bd07dd46366bdf610326021179bf713fd0742190854f5/detection)
+[View the VirusTotal report for the original 1.3.0 binary](https://www.virustotal.com/gui/file/56b430b46b750da26e5bd07dd46366bdf610326021179bf713fd0742190854f5/detection)
 
 ## Build
 
-Clone this repository into `<SPT>/source/OutfitPresets`. With a .NET SDK installed, run `.\build.ps1` in PowerShell. It builds against your installed game and BepInEx assemblies and writes `bin/OutfitPresets.dll`.
+Clone this repository into `<SPT>/source/OutfitManager`. With a .NET SDK installed, run `.\build.ps1` in PowerShell. It builds against your installed game and BepInEx assemblies and writes `bin/OutfitManager.dll`.
 
 ## License
 
