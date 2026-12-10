@@ -28,4 +28,6 @@ Each PMC’s outfits are stored in `BepInEx/config/OutfitManager/<profile-id>.js
 
 ## Build
 
-Clone into `<SPT>/source/OutfitManager` and run `.\scripts\build.ps1` from that folder with the .NET SDK installed. The output is `bin/OutfitManager.dll`. [MIT license](LICENSE).
+With .NET SDK 8 or later installed, clone into `<SPT>/source/OutfitManager` and run `dotnet build -c Release` from the repository root. The plugin is written to `bin/OutfitManager.dll`.
+
+If you keep the source elsewhere, pass the path to your SPT 4.1.6 installation with `dotnet build -c Release -p:SptRoot="D:\Games\SPT"`. [MIT license](LICENSE).

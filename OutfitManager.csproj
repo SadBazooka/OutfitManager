@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- Compile against the Mono and Unity assemblies shipped with SPT. -->
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <SptRoot Condition="'$(SptRoot)' == ''">$(MSBuildProjectDirectory)/../..</SptRoot>
+    <ManagedDir>$(SptRoot)/EscapeFromTarkov_Data/Managed</ManagedDir>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <OutputPath>bin/</OutputPath>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(ManagedDir)/*.dll" Private="false" />
+    <Reference Include="$(SptRoot)/BepInEx/core/BepInEx.dll;$(SptRoot)/BepInEx/core/0Harmony.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckSptInstallation" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(ManagedDir)/Assembly-CSharp.dll') Or !Exists('$(SptRoot)/BepInEx/core/BepInEx.dll') Or !Exists('$(SptRoot)/BepInEx/core/0Harmony.dll')"
+           Text="Set SptRoot to your SPT 4.1.6 installation, or clone this project into its source/OutfitManager folder." />
+  </Target>
+</Project>
