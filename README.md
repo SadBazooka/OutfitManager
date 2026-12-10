@@ -1,10 +1,14 @@
 # Outfit Manager
 
-Save your PMC's top and pants together under a name. Hover over a preset on **Character → Overall** to preview it, then click to equip both pieces.
+Save your PMC's top and pants as a named outfit in SPT 4.1.6. Hover over an outfit on **Character → Overall** to preview it, then click to equip both pieces. Open the fitting room to browse your unlocked clothing and see how it looks with your gear.
+
+![PMC and clothing catalog in the Woods fitting room at 3440×1440](screenshots/v1.11.1-woods-3440.jpg)
+
+Fitting room views at 3440×1440 · [Woods](screenshots/v1.11.1-woods-3440.jpg) · [Factory](screenshots/v1.11.1-factory-3440.jpg) · [The Lab](screenshots/v1.11.1-the-lab-3440.jpg)
 
 ## Install on SPT 4.1.6
 
-1. Close the game client and obtain the Outfit Manager installation ZIP for your version. Published packages are on the [Releases page](https://github.com/SadBazooka/OutfitManager/releases).
+1. Close the game client and download the Outfit Manager ZIP from the [latest release](https://github.com/SadBazooka/OutfitManager/releases/latest).
 2. Extract the archive into the SPT folder containing EscapeFromTarkov.exe. The plugin belongs at `BepInEx/plugins/OutfitManager/OutfitManager.dll`.
 3. Start the client and open **Character → Overall**.
 
