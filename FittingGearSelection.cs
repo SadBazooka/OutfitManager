@@ -17,6 +17,22 @@ namespace OutfitPresets
         FirstLevelSelectableItemContext rootContext;
         public event Action<Item,bool> OnItemSelected;
 
+        static bool checkedRackTags;
+        void Awake()
+        {
+            if (checkedRackTags) return;
+            checkedRackTags = true;
+            // By the time a preview opens, optional plugins have registered their patches.
+            var rackTags = Type.GetType("DrakiaXYZ.EquipFromWeaponRack.Patches.TagWeaponRackPatch, DrakiaXYZ-EquipFromWeaponRack");
+            var writer = rackTags == null ? null : AccessTools.DeclaredMethod(rackTags,"PatchPostfix",new[] {typeof(object)});
+            if (writer != null)
+                new Harmony("local.spt.outfitpresets").Patch(writer,
+                    prefix:new HarmonyMethod(typeof(FittingGearSelection),nameof(ShowRackTags)));
+        }
+
+        static bool ShowRackTags(object __0) =>
+            !(__0 is EquipItemWindow window && window.TryGetComponent<FittingGearSelection>(out _));
+
         void OnDestroy() => rootContext?.Dispose();
 
         public bool IsActive(ItemContext context,out string reason) { reason=null; return true; }

@@ -95,11 +95,11 @@ namespace OutfitPresets
                     solver.GetSuite(new MongoID(top)).SetClothingsToProfile(clothes);
                 if (!string.IsNullOrEmpty(bottom))
                     solver.GetSuite(new MongoID(bottom)).SetClothingsToProfile(clothes);
-                bool armed = PoseIndex == ArmedPose && AddPreviewWeapon(visual, equipment);
+                bool armed = UsesWeapon(PoseIndex) && AddPreviewWeapon(visual, equipment);
                 var dressed = new PlayerVisualRepresentation(visual.Info, clothes, equipment);
                 var layer = LayersMaskController.WeaponPreview;
                 await next.Load(dressed, null, 0f, ThirdPersonCustomizationFilter.Default, null,
-                    request.Token, Vector3.zero, scene.transform, layer, armed, null, false);
+                    request.Token, Vector3.zero, scene.transform, layer, armed && PoseIndex==ArmedPose, null, false);
                 request.Token.ThrowIfCancellationRequested();
                 var body = next.PlayerBody;
                 if (!body || !next.ModelPlayerPoser)
@@ -112,7 +112,7 @@ namespace OutfitPresets
                 sceneOwnedByView = true;
                 CreateCamera(body, layer);
                 ApplyPoseAt(poseTime);
-                if (PoseIndex == ArmedPose && !armed)
+                if (UsesWeapon(PoseIndex) && !armed)
                     Status?.Invoke("Equip a firearm on your PMC to see this pose.");
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested) { }

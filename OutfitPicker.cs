@@ -28,9 +28,8 @@ namespace OutfitPresets
         RectTransform root, anchor, lowerAnchor, trigger, blocker, surface, tip, viewport;
         TextMeshProUGUI status;
         DropDownBox nativePicker;
-        RectTransform gearCheck;
-        InputField nameField;
-        Font font;
+        TMP_InputField nameField;
+        Material cardIconMaterial;
         bool saving;
         string message;
         PreviewCard hoverCard;
@@ -40,7 +39,7 @@ namespace OutfitPresets
             internal Outfit Outfit;
             internal RawImage Image;
             internal TextMeshProUGUI Placeholder;
-            internal RectTransform Row, Caption;
+            internal RectTransform Row;
         }
 
         public void Bind(OverallScreen screen, OutfitController controller, OutfitPreview preview)
@@ -53,9 +52,6 @@ namespace OutfitPresets
             lowerAnchor = panel._lowerButtonDropDown.transform as RectTransform;
             this.controller = controller;
             this.preview = preview;
-            var nativeFont = nativePicker._currentValueText ? nativePicker._currentValueText.font : null;
-            font = nativeFont && nativeFont.sourceFontFile ? nativeFont.sourceFontFile : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
             root = Box(screen.transform, "Outfit presets", 0, 0, 0, 0);
             Stretch(root);
             BuildRow(screen, panel);
@@ -118,9 +114,10 @@ namespace OutfitPresets
             CancelDelete();
             HideTip();
             Discard(blocker);
+            if (cardIconMaterial) Destroy(cardIconMaterial);
+            cardIconMaterial=null;
             blocker = surface = tip = viewport = null;
             status = null;
-            gearCheck = null;
             nameField = null;
             hoverCard = null;
             cards.Clear();
@@ -142,55 +139,44 @@ namespace OutfitPresets
             var width = bounds.width;
             var height = bounds.height;
             surface = Box(blocker, "Outfit manager", bounds.x, bounds.y, width, height);
-            var template = ItemUiContext.Instance ? ItemUiContext.Instance._gridWindowTemplate : null;
-            var presets = ItemUiContext.Instance ? ItemUiContext.Instance._magPresetWindow : null;
-            var presetList = presets ? presets.transform.Find("Content/PresetListContainer/PresetList") : null;
-            var nativeHeader = presetList ? presetList.Find("Caption Panel") : null;
-            Skin(surface, ImageAt(presets ? presets.transform : null, "Background"), new Color32(19,19,19,255));
-
-            if (presets) CopyDecoration(presets.transform,"Content/Border",surface);
-            var header = Box(surface, "Title bar", 1, 1, width-2, 25);
-            Skin(header, nativeHeader ? nativeHeader.GetComponent<Image>() : null, new Color32(25,27,27,255));
-            header.gameObject.AddComponent<OutfitWindowDrag>().Bind(this, false);
-            Flexible(header, width, height, wide:true);
-            var caption = Label(header, "OUTFIT MANAGER", 10, 0, width - 68, 25, 17, Ink);
-            var titleStyle = nativeHeader ? nativeHeader.GetComponentInChildren<TMP_Text>(true) : null;
-            if (titleStyle) {
-                caption.font = titleStyle.font;
-                caption.fontSharedMaterial = titleStyle.fontSharedMaterial;
-                caption.color = titleStyle.color;
-                caption.fontStyle = titleStyle.fontStyle;
-                caption.fontSizeMax = titleStyle.fontSize;
-            }
-            Flexible(caption.rectTransform, width, height, wide:true);
-            var gear = MakeButton(surface, "", width - 122, 32, 114, 26, ToggleGear);
-            Label(gear, "Show gear", 27, 0, 84, 26, 14, Ink);
-            var checkbox = Box(gear, "Checkbox", 3, 2, 20, 21);
-            var settingsToggle = Array.Find(Resources.FindObjectsOfTypeAll<Toggle>(), t => t.name == "VSync" && t.targetGraphic is Image && t.graphic is Image);
-            Skin(checkbox,settingsToggle ? (Image)settingsToggle.targetGraphic : null,Panel);
-            checkbox.GetComponent<Image>().raycastTarget = false;
-            gearCheck = Box(checkbox,"Check",3,4,14,12);
-            if (settingsToggle) Skin(gearCheck,(Image)settingsToggle.graphic,Ink);
-            else CheckStroke(gearCheck,1,6,10,40);
-            gearCheck.gameObject.SetActive(controller.ShowGear);
+            var context = ItemUiContext.Instance;
+            var presets = context._magPresetWindow;
+            var presetList = presets._presetsList.transform;
+            var source = presets._presetsList._presetViewTemplate;
+            // The native icon textures contain gray ink. Brighten the ink while retaining its alpha.
+            cardIconMaterial=new Material(source._deleteButton.targetGraphic.material);
+            cardIconMaterial.SetColor("_Color",new Color(3,3,3,1));
+            CopyDecoration(context._gridWindowTemplate.transform,"Shadow",surface);
+            var body = Box(surface,"Window background",0,0,0,0);
+            Stretch(body);
+            Paint(body,new Color32(25,26,25,255));
+            var header = (RectTransform)Instantiate(presetList.Find("Caption Panel"),surface,false);
+            header.name="Title bar";
+            Place(header,1,1,width-2,31);
+            header.GetComponent<Image>().raycastTarget=true;
+            header.gameObject.AddComponent<OutfitWindowDrag>().Bind(this,false);
+            Flexible(header,width,height,wide:true);
+            var caption=header.GetComponentInChildren<TMP_Text>(true);
+            SetNativeCaption(caption,"OUTFIT MANAGER");
+            caption.alignment=TextAlignmentOptions.MidlineLeft;
+            caption.fontSize=19;
+            Place(caption.rectTransform,10,0,width-58,31);
+            Flexible(caption.rectTransform,width-2,31,wide:true);
+            var gear=(RectTransform)NativeGearToggle(surface,116,controller.ShowGear,ToggleGear).transform;
+            Place(gear,width-128,39,116,26);
             Flexible(gear,width,height,right:true);
-            RectTransform close;
-            if (template && template._closeButton)
-            {
-                var button = Instantiate(template._closeButton, surface, false);
-                button.onClick = new Button.ButtonClickedEvent();
-                button.onClick.AddListener(ClosePopup);
-                button.gameObject.SetActive(true);
-                close = (RectTransform)button.transform;
-                Place(close, width-37, 1, 36, 25);
-            }
-            else close = MakeButton(surface, "×", width-37, 1, 36, 25, ClosePopup);
+            var button=Instantiate(context._gridWindowTemplate._closeButton,surface,false);
+            button.onClick=new Button.ButtonClickedEvent();
+            button.onClick.AddListener(ClosePopup);
+            button.gameObject.SetActive(true);
+            var close=(RectTransform)button.transform;
+            Place(close,width-37,1,36,31);
             Flexible(close,width,height,right:true);
             AddSizeSlider(width);
-            float listTop = 71, listBottom = height - (saving ? 99 : 65);
+            float listTop = 75, listBottom = height - (saving ? 112 : 76);
             viewport = Box(surface, "Outfits viewport", 8, listTop, width - 16, listBottom - listTop);
             Flexible(viewport,width,height,wide:true,tall:true);
-            Skin(viewport,ImageAt(presetList,"Scroll Area/ContentArea"),new Color32(13,13,14,255));
+            Paint(viewport,new Color32(16,17,16,255));
             var separator = Box(surface,"Gallery separator",8,listTop-2,width-16,1);
             Skin(separator,ImageAt(presetList,"Separator"),Accent);
             Flexible(separator,width,height,wide:true);
@@ -207,39 +193,70 @@ namespace OutfitPresets
             foreach (var outfit in outfits)
             {
                 var row = MakeButton(content, "", 0, 0, 120, 160, () => Equip(outfit));
-                var card = MakePreview(row, outfit, 4, 3, 110, 126);
+                row.name=outfit.Name;
+                var tile=row.GetComponent<Image>();
+                tile.sprite=null;
+                tile.color=new Color32(33,36,36,255);
+                var card = MakePreview(row, outfit, 1, 1, 118, 126);
                 var captionBar = Box(row,"Name plate",0,0,0,26);
                 captionBar.anchorMin = Vector2.zero;
                 captionBar.anchorMax = new Vector2(1,0);
                 captionBar.pivot = Vector2.zero;
-                Skin(captionBar,nativeHeader ? nativeHeader.GetComponent<Image>() : null,Panel);
+                Skin(captionBar,source._selectedBackground.GetComponent<Image>(),Panel);
                 captionBar.GetComponent<Image>().raycastTarget=false;
                 card.Row = row;
-                card.Caption = Label(row, outfit.Name, 5, 130, 108, 26, 14, Ink, TextAnchor.MiddleCenter).rectTransform;
+                var name=Instantiate(source._buildName,captionBar,false);
+                SetNativeCaption(name,outfit.Name);
+                name.raycastTarget=false;
+                name.alignment=TextAlignmentOptions.MidlineLeft;
+                name.fontSize=16;
+                name.enableWordWrapping=false;
+                name.overflowMode=TextOverflowModes.Ellipsis;
+                Stretch(name.rectTransform);
+                name.rectTransform.offsetMin=new Vector2(8,0);
+                name.rectTransform.offsetMax=new Vector2(-5,0);
+                CopyDecoration(source.transform,"BGBorder",row);
                 AddCardActions(row,outfit);
                 cards.Add(card);
             }
             ResizeGallery(Plugin.GallerySize.Value);
             if (outfits.Count == 0)
                 Label(content, "No saved outfits yet.", 8, 0, available-16, 34, 14, Ink);
-            int footerY = Mathf.RoundToInt(height - 36);
-            var save = ActionButton(surface, "Save current outfit", 12, footerY, 190, 28, () => { saving = true; DrawPopup(); });
+            float footerY=height-40;
+            var footerLine=Box(surface,"Footer separator",8,listBottom+3,width-16,1);
+            Skin(footerLine,ImageAt(presetList,"Separator"),Accent);
+            Flexible(footerLine,width,height,wide:true,bottom:true);
+            var command=context._editBuildNameWindow._saveButtonSpawner;
+            RectTransform Command(string title,float x,float y,float w,Action action)
+            {
+                var rect=(RectTransform)FittingCommand(command,surface,title,x,y,w,30,action).transform;
+                CopyDecoration(source.transform,"BGBorder",rect);
+                return rect;
+            }
+            var save=Command("Save current outfit",10,footerY,174,()=>{ saving=true; DrawPopup(); });
             Flexible(save,width,height,bottom:true);
-            var create = ActionButton(surface, "Create new outfit", 207, footerY, Mathf.Min(185,width-237), 28, OpenFittingRoom);
+            var create=Command("Create new outfit",192,footerY,168,OpenFittingRoom);
             Flexible(create,width,height,bottom:true);
-            status = Label(surface, message, 10, footerY - 27, width - 20, 25, 13, Ink);
+            string count=outfits.Count+(outfits.Count==1 ? " saved outfit" : " saved outfits");
+            status = Label(surface, string.IsNullOrEmpty(message) ? count : message, 12, footerY - 28, width - 24, 23, 14, Ink);
             Flexible(status.rectTransform,width,height,wide:true,bottom:true);
             if (saving)
             {
-                nameField = MakeInput(surface, 8, footerY-61, width-84, 30);
+                nameField = NativeTextInput(surface,"Outfit name",10,footerY-64,width-92,31);
                 Flexible((RectTransform)nameField.transform,width,height,wide:true,bottom:true);
-                var confirm = ActionButton(surface, "Save", width-70, footerY-61, 62, 30, Save);
+                var confirm=Command("Save",width-76,footerY-64,66,Save);
                 Flexible(confirm,width,height,right:true,bottom:true);
                 nameField.ActivateInputField();
             }
+            CopyDecoration(presets.transform,"Content/Border",surface);
             var grip = Box(surface, "Resize outfit manager", width-22,height-22,22,22);
             Paint(grip, Color.clear);
-            Label(grip,"◢",0,0,22,22,16,Accent,TextAnchor.MiddleCenter);
+            for(int i=0;i<3;i++)
+            {
+                var mark=Box(grip,"Grip",4+i*5,18,15-i*4,1);
+                mark.localRotation=Quaternion.Euler(0,0,45);
+                Paint(mark,Accent).raycastTarget=false;
+            }
             Flexible(grip,width,height,right:true,bottom:true);
             grip.gameObject.AddComponent<OutfitWindowDrag>().Bind(this,true);
         }
@@ -247,43 +264,21 @@ namespace OutfitPresets
         void AddSizeSlider(float width)
         {
             Label(surface, "Preview size", 12, 38, 96, 28, 14, Ink);
-            var ctx = ItemUiContext.Instance;
-            var template = ctx && ctx._infoWindowTemplate ? ctx._infoWindowTemplate.GetComponentInChildren<Slider>(true) : null;
-            Slider slider;
-            float sliderWidth = Mathf.Min(220,width-245);
-            if (template)
-            {
-                slider = Instantiate(template,surface,false);
-                slider.onValueChanged = new Slider.SliderEvent();
-                slider.gameObject.SetActive(true);
-                slider.enabled = true;
-                slider.interactable = true;
-                foreach (var track in new[]{slider.handleRect, slider.fillRect})
-                    if (track) { track.parent.gameObject.SetActive(true); track.gameObject.SetActive(true); }
-                if (slider.handleRect && slider.handleRect.TryGetComponent<Image>(out var knob))
-                {
-                    knob.color = Color.white;
-                    slider.targetGraphic = knob;
-                }
-                Place((RectTransform)slider.transform,110,38,sliderWidth,23);
-            }
-            else
-            {
-                var control = Box(surface,"Preview size",110,38,sliderWidth,24);
-                Paint(control,Color.clear);
-                Paint(Box(control,"Track",0,10,sliderWidth,4),ButtonColor);
-                var area = Box(control,"Handle area",5,2,sliderWidth-10,20);
-                var handle = Box(area,"Handle",0,0,10,0);
-                handle.pivot = Vector2.one*.5f;
-                slider = control.gameObject.AddComponent<Slider>();
-                slider.targetGraphic = Paint(handle,Accent);
-                slider.handleRect = handle;
-            }
-            slider.minValue = 1;
-            slider.maxValue = 5;
-            slider.wholeNumbers = true;
-            slider.SetValueWithoutNotify(Plugin.GallerySize.Value);
-            slider.onValueChanged.AddListener(value =>
+            var template=Array.Find(Resources.FindObjectsOfTypeAll<NumberSlider>(),s=>s.name=="Mouse Sensitivity");
+            var control=Instantiate(template,surface,false);
+            control.name="Preview size";
+            Place((RectTransform)control.transform,110,42,Mathf.Min(120,width-275),20);
+            // The stock slider includes a numeric field anchored outside the end of its track.
+            Place((RectTransform)control._valueInput.transform,control.RectTransform.rect.width+6,-3,29,26);
+            control.gameObject.SetActive(true);
+            control.Show(1,5,"0");
+            control._slider.wholeNumbers=true;
+            control.SetCurrentValue(Plugin.GallerySize.Value);
+            var knob=control._slider.handleRect;
+            Stretch((RectTransform)knob.parent);
+            knob.anchoredPosition=new Vector2(knob.anchoredPosition.x,0);
+            knob.sizeDelta=new Vector2(knob.sizeDelta.x,-2);
+            control.Bind(value=>
             {
                 Plugin.GallerySize.Value = Mathf.RoundToInt(value);
                 ResizeGallery(Plugin.GallerySize.Value);
@@ -307,29 +302,19 @@ namespace OutfitPresets
             for (int i = 0; i < cards.Count; ++i)
             {
                 var card = cards[i];
-                card.Row.anchoredPosition = new Vector2(i % columns * cell, -(i / columns) * stride);
-                card.Row.sizeDelta = new Vector2(cell - 2, stride - 2);
+                card.Row.anchoredPosition = new Vector2(i % columns * cell+4, -(i / columns) * stride-4);
+                card.Row.sizeDelta = new Vector2(cell - 8, stride - 8);
                 var frame = (RectTransform)card.Image.transform.parent;
-                frame.sizeDelta = new Vector2(cell - 10, pictureHeight);
+                frame.sizeDelta = new Vector2(cell - 10, pictureHeight-1);
                 Stretch(card.Placeholder.rectTransform);
-                card.Caption.anchoredPosition = new Vector2(5, 30 - stride);
-                card.Caption.sizeDelta = new Vector2(cell - 12, 26);
             }
         }
 
-        void ToggleGear()
+        void ToggleGear(bool selected)
         {
-            controller.ShowGear = !controller.ShowGear;
-            gearCheck.gameObject.SetActive(controller.ShowGear);
+            controller.ShowGear = selected;
             foreach (var card in cards) ResetImage(card);
             if (hoverCard != null) ResetImage(hoverCard);
-        }
-
-        static void CheckStroke(RectTransform parent, float x, float y, float length, float degrees)
-        {
-            var stroke = Box(parent, "Check stroke", x, y, length, 2);
-            stroke.localRotation = Quaternion.Euler(0, 0, degrees);
-            Paint(stroke, Ink).raycastTarget = false;
         }
 
         static void ResetImage(PreviewCard card)
@@ -403,28 +388,6 @@ namespace OutfitPresets
             }
         }
 
-        InputField MakeInput(RectTransform parent, float x,float y,float width,float height, string placeholder = "Outfit name", bool inset = false)
-        {
-            var box = Box(parent, placeholder, x,y,width,height);
-            if (inset)
-            {
-                Paint(box,new Color32(15,18,18,245));
-                Paint(Box(box,"Baseline",0,height-1,width,1),new Color32(107,108,96,255)).raycastTarget=false;
-            }
-            else
-            {
-                Skin(box,nativePicker._background,new Color32(35,36,34,245));
-                CopyDecoration(nativePicker.transform,"Border",box);
-            }
-            var image = box.GetComponent<Image>();
-            var input = box.gameObject.AddComponent<InputField>();
-            input.targetGraphic = image;
-            input.textComponent = InputLabel(box, "", 6, 0, width-12, height, 14, Ink);
-            input.placeholder = InputLabel(box, placeholder, 6, 0, width-12, height, 14, Accent);
-            input.characterLimit = 48;
-            return input;
-        }
-
         RectTransform MakeButton(RectTransform parent, string caption, float x,float y,float w,float h, Action action)
         {
             var box = Box(parent, caption.Length == 0 ? "Outfit control" : caption, x,y,w,h);
@@ -468,25 +431,6 @@ namespace OutfitPresets
             label.enableWordWrapping = false;
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.color = color;
-            label.text = caption;
-            return label;
-        }
-
-        Text InputLabel(RectTransform parent,string caption,float x,float y,float w,float h,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft)
-        {
-            var box = Box(parent,"Label",x,y,w,h);
-            var label = box.gameObject.AddComponent<Text>();
-            label.raycastTarget = false;
-            label.font = font;
-            label.fontSize = size;
-            label.color = color;
-            label.alignment = align;
-            label.supportRichText = false;
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            label.verticalOverflow = VerticalWrapMode.Truncate;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 10;
-            label.resizeTextMaxSize = size;
             label.text = caption;
             return label;
         }

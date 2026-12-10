@@ -75,26 +75,42 @@ namespace OutfitPresets
             return toggle;
         }
 
-        // Use the same editable build name and search widgets used by weapon and equipment builds.
+        // The equipment-builds field has EFT's dark inset frame and readable text in every focus state.
         TMP_InputField NativeTextInput(RectTransform parent,string placeholder,float x,float y,float w,float h,bool search=false)
         {
-            TMP_InputField template=search
-                ? Resources.FindObjectsOfTypeAll<EquipmentBuildsScreen>().Select(screen=>screen._searchInputField).First(input=>input)
-                : Resources.FindObjectsOfTypeAll<EditBuildScreen>().Select(screen=>screen._buildName).First(input=>input);
+            var template=Resources.FindObjectsOfTypeAll<EquipmentBuildsScreen>()
+                .Select(screen=>screen._searchInputField).First(input=>input);
             var field=Instantiate(template,parent,false);
             field.name=placeholder;
             Place((RectTransform)field.transform,x,y,w,h);
             field.characterLimit=search ? (template.characterLimit>0 ? template.characterLimit : 256) : 48;
             field.SetTextWithoutNotify("");
-            SetNativeCaption((TMP_Text)field.placeholder,placeholder);
+            SetNativeCaption((TMP_Text)field.placeholder,search ? placeholder : "Enter name");
             field.textComponent.richText=false;
             var loader=field.transform.Find("Loader");
             if(loader) loader.gameObject.SetActive(false);
             field.gameObject.SetActive(true);
-            // Personal outfit names can contain characters the weapon-build validator strips.
-            // OutfitStore validates these names when saving; keep the native field's input behavior.
-            if(!search && field is ValidationInputField buildName)
-                field.onValueChanged.RemoveListener(buildName.ValidateEnteredString);
+            if(!search)
+            {
+                field.transform.Find("SearchIcon").gameObject.SetActive(false);
+                var fill=field.GetComponent<Image>();
+                fill.enabled=true;
+                fill.sprite=null;
+                fill.color=nativePicker._background.color;
+                var edge=Instantiate(nativePicker.transform.Find("Border").GetComponent<Image>(),field.transform,false);
+                Stretch(edge.rectTransform);
+                edge.raycastTarget=false;
+                field.targetGraphic=edge;
+                var colors=field.colors;
+                colors.normalColor=new Color32(115,118,112,255);
+                colors.highlightedColor=colors.selectedColor=Color.white;
+                field.colors=colors;
+                field.textViewport.offsetMin=new Vector2(9,field.textViewport.offsetMin.y);
+                field.textViewport.offsetMax=new Vector2(-9,field.textViewport.offsetMax.y);
+                // OutfitStore validates names on save and accepts punctuation in existing presets.
+                if(field is ValidationInputField input)
+                    field.onValueChanged.RemoveListener(input.ValidateEnteredString);
+            }
             return field;
         }
 

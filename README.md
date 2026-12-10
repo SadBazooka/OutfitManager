@@ -14,11 +14,11 @@ Choose a top and pants, open **Outfit Manager**, click **Save current outfit**, 
 
 Use the gallery to compare outfits. Drag the title bar to move the manager, drag the corner to resize it, or adjust thumbnail size with the slider. The gear checkbox shows or hides equipped items in previews.
 
-Click a picture to equip the outfit. **Edit** in its upper-right corner opens that preset in the fitting room. **Delete** in its upper-left corner asks for confirmation before removing it.
+Click a picture to equip the outfit. The white pencil in the upper-right corner opens that preset in the fitting room. The red trash can in the upper-left corner asks for confirmation before deleting it.
 
 ![Overall screen controls](screenshots/v1.3-rows.png)
 
-![Outfit Manager](screenshots/v1.3-manager.png)
+![Outfit Manager gallery](screenshots/v1.9-manager.png)
 
 ### Fitting room
 
@@ -26,17 +26,23 @@ Hover over a top or bottom in the standard clothing dropdowns to see it with the
 
 In **Outfit Manager**, select **Create new outfit** to open the full-screen fitting room. Browse the **Clothing** catalog or search for a piece by name. Select a card to try it on. The upper- and lower-body lists come from your PMC's clothing selectors, including available pieces registered by clothing mods.
 
-Drag the model to turn it in the direction of the pointer, right-drag to pan, and scroll to zoom. **Pose** offers Idle, Lookout, Alert, Weapon in hands, Glance around and Check hand. **Background** switches between the hideout panorama and two studio backdrops, Slate and Olive. The fitting room remembers your choice.
+Drag the model to rotate it, right-drag to pan, and scroll to zoom. Under **Pose**, select **Inspect weapon** to watch the PMC examine the equipped firearm or **Hold signal** for the stop hand signal. Both repeat while selected. **Weapon in hands** uses the usual menu stance.
+
+Under **Background**, choose a location photo from Customs, Factory, Ground Zero, Interchange, Lighthouse, Reserve, Shoreline, Streets, The Lab or Woods. Hideout, Slate and Olive are also available. The fitting room remembers your choice.
+
+[Compare four location backgrounds](screenshots/v1.9-backgrounds.jpg)
 
 Open **Try gear** and pick a slot to open the game's **Available** window, the same picker used on the Gear screen. Drag the title bar, search by name, or switch between the grid and text list. Click an item to try it on. Visually identical copies share a tile. **Show gear** controls the worn equipment independently of the pose.
 
-With **Equip From Weapon Rack** installed, you can also try items from the rack. Its **Stash** and **Rack** labels appear on the item cards.
+With **Equip From Weapon Rack** installed, you can also try items from the rack. The fitting room hides the source labels on these cards.
 
 Enter a name above the catalog and select **Save outfit** to create a preset. To change an existing one, select **Load preset**, choose its name, and use **Save changes** when ready. **Back** discards unsaved changes. Only the name, top and pants are stored in the preset.
 
-![Editing a saved outfit with the Slate background](screenshots/v1.8-editor.png)
+![Inspecting an AKS-74U with Customs selected as the background](screenshots/v1.9-editor.png)
 
-![Trying on headwear with the game's Available window](screenshots/v1.8-gear.png)
+[Watch Inspect weapon and Hold signal side by side](screenshots/v1.9-armed-poses.webm)
+
+![Trying on headwear with the game's Available window](screenshots/v1.9-gear.png)
 
 [View the armed pose with Show gear off](screenshots/v1.6-armed-pose.png)
 

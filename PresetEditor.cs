@@ -18,11 +18,11 @@ namespace OutfitPresets
             float w=catalogWidth-16;
             var bar=Box(fittingRoom,"Preset toolbar",split+8,60,w,40);
             Flexible(bar,width,height,wide:true);
-            Paint(bar,new Color32(36,38,36,244));
+            Paint(bar,new Color32(23,25,24,242));
             float actionWidth=Mathf.Min(118,w*.20f);
-            float labelWidth=Mathf.Min(58,w*.12f);
+            float labelWidth=Mathf.Min(90,w*.15f);
             float nameWidth=w-labelWidth-actionWidth*2-16;
-            Label(bar,"PRESET",6,0,labelWidth-6,40,13,Accent);
+            Label(bar,"Outfit name",9,0,labelWidth-14,40,16,Ink);
             outfitName=NativeTextInput(bar,"Outfit name",labelWidth,4,nameWidth,32);
             var outfits=controller.Outfits.ToArray();
             presetChoice=FittingDropdown(bar,"Load preset",outfits.Select(outfit=>outfit.Name).ToArray(),-1,
@@ -50,14 +50,35 @@ namespace OutfitPresets
 
         void AddCardActions(RectTransform row,Outfit outfit)
         {
-            var remove=MakeButton(row,"Delete",2,2,39,22,()=>ConfirmDelete(outfit));
-            var edit=MakeButton(row,"Edit",row.rect.width-32,2,30,22,()=>OpenFittingRoomFor(outfit));
-            Flexible(edit,row.rect.width,row.rect.height,right:true);
-            foreach(var action in new[]{remove,edit})
+            var context=ItemUiContext.Instance;
+            var source=context._magPresetWindow._presetsList._presetViewTemplate;
+            Add(source._deleteButton,"Delete",new Color32(255,69,60,255),false,()=>ConfirmDelete(outfit));
+            Add(source._renameButton,"Edit",Color.white,true,()=>OpenFittingRoomFor(outfit));
+
+            void Add(Button template,string name,Color color,bool right,Action action)
             {
-                var image=action.GetComponent<Image>();
-                image.sprite=null;
-                image.color=new Color32(30,32,31,247);
+                var button=Instantiate(template,row,false);
+                button.name=name;
+                button.onClick=new Button.ButtonClickedEvent();
+                button.onClick.AddListener(()=>action());
+                var rect=(RectTransform)button.transform;
+                Place(rect,right ? row.rect.width-34 : 4,4,30,30);
+                Flexible(rect,row.rect.width,row.rect.height,right:right);
+                var icon=(Image)button.targetGraphic;
+                icon.material=cardIconMaterial;
+                icon.color=color;
+                icon.rectTransform.sizeDelta=new Vector2(20,20);
+                button.targetGraphic=Paint(rect,Color.white);
+                button.transition=Selectable.Transition.ColorTint;
+                var colors=button.colors;
+                colors.normalColor=new Color32(29,30,29,255);
+                colors.highlightedColor=new Color32(83,82,73,255);
+                colors.selectedColor=colors.highlightedColor;
+                colors.pressedColor=new Color32(56,55,49,255);
+                colors.colorMultiplier=1;
+                button.colors=colors;
+                button.gameObject.AddComponent<HoverTooltipArea>().SetMessageText(name+" outfit",true);
+                button.gameObject.SetActive(true);
             }
         }
 
@@ -74,7 +95,7 @@ namespace OutfitPresets
             if(deletePrompt!=null || !context || context.MessageWindowActive) return;
             // The native prompt supports TMP markup; display user-entered names literally.
             string name=outfit.Name.Replace("<","<\u200B");
-            var dialog=context.ShowMessageWindow("Delete “"+name+"”?",()=>{
+            var dialog=context.ShowMessageWindow("Delete \u201c"+name+"\u201d?",()=>{
                 deletePrompt=null;
                 var error=controller.Delete(outfit);
                 message=error ?? "Outfit deleted.";
