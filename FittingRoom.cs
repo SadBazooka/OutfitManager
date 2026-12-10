@@ -201,7 +201,13 @@ namespace OutfitPresets
                     __result=InputNode.ETranslateResult.BlockAll;
                     return false;
                 }
-                if(!picker.fittingRoom) return true;
+                if(!picker.fittingRoom)
+                {
+                    if(__0!=ECommand.Escape || !picker.outfitDropdown || !picker.outfitDropdown.CurrentState) return true;
+                    picker.ClearChoices();
+                    __result=InputNode.ETranslateResult.BlockAll;
+                    return false;
+                }
                 if(__0==ECommand.Escape && !picker.DismissFittingDropdown())
                 {
                     if(picker.choiceLayer) picker.CloseFittingChoices();

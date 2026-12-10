@@ -12,9 +12,9 @@ namespace OutfitPresets
         PointerEventData clothingPointer;
         RectTransform hoveredClothingRow, clothingTip;
 
-        void UpdateClothingHover()
+        void UpdateClothingHover(Vector2 pointerPosition)
         {
-            var box = root && !blocker && !menuLayer
+            var box = root && !blocker
                 ? OpenClothingBox() : null;
             var events = EventSystem.current;
             RectTransform row = null;
@@ -22,7 +22,7 @@ namespace OutfitPresets
             {
                 if (clothingPointer == null || clothingPointer.currentInputModule != events.currentInputModule)
                     clothingPointer = new PointerEventData(events);
-                clothingPointer.position = Input.mousePosition;
+                clothingPointer.position = pointerPosition;
                 events.RaycastAll(clothingPointer, clothingHits);
                 if (clothingHits.Count > 0)
                 {
@@ -40,19 +40,29 @@ namespace OutfitPresets
             if (row == hoveredClothingRow) return;
             ClearClothingHover();
             hoveredClothingRow = row;
-            bool upper = box == nativePicker;
             try
             {
-                var suites = Clothing.Choices(overall, upper);
-                // ToggleMenu appends one button per suite. Previous buttons can await end-of-frame destruction.
-                int firstButton = box._elementsContainer.childCount - suites.Count;
-                int index = row.GetSiblingIndex() - firstButton;
-                if (firstButton < 0 || index < 0 || index >= suites.Count) return;
-                var suite = suites[index];
-                var selected = suite.Id.ToString();
-                var worn = Clothing.WornSuite(overall, !upper);
-                ShowTip(new Outfit { Name = Clothing.DisplayName(suite),
-                    Top = upper ? selected : worn, Bottom = upper ? worn : selected }, row);
+                // EFT appends the current rows while old rows can await end-of-frame destruction.
+                int fromEnd = box.ElementsContainer.childCount - row.GetSiblingIndex();
+                Outfit outfit;
+                if (box == outfitDropdown)
+                {
+                    var presets = controller.Outfits;
+                    if (fromEnd > presets.Count) return;
+                    outfit = presets[presets.Count-fromEnd];
+                }
+                else
+                {
+                    bool upper = box == nativePicker;
+                    var suites = Clothing.Choices(overall, upper);
+                    if (fromEnd > suites.Count) return;
+                    var suite = suites[suites.Count-fromEnd];
+                    var selected = suite.Id.ToString();
+                    var worn = Clothing.WornSuite(overall, !upper);
+                    outfit = new Outfit { Name = Clothing.DisplayName(suite),
+                        Top = upper ? selected : worn, Bottom = upper ? worn : selected };
+                }
+                ShowTip(outfit,row);
                 clothingTip = tip;
                 // EFT moves its open dropdown into a separate overlay canvas.
                 clothingTip.SetParent(box._openPanel.parent, true);
@@ -62,6 +72,7 @@ namespace OutfitPresets
 
         DropDownBox OpenClothingBox()
         {
+            if (outfitDropdown && outfitDropdown.isActiveAndEnabled && outfitDropdown.CurrentState) return outfitDropdown;
             if (nativePicker && nativePicker.isActiveAndEnabled && nativePicker.CurrentState) return nativePicker;
             if (lowerPicker && lowerPicker.isActiveAndEnabled && lowerPicker.CurrentState) return lowerPicker;
             return null;

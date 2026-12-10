@@ -136,13 +136,7 @@ namespace OutfitPresets
             dropdown.Show(labels);
             // This modal has its own sorted canvas. EFT reparents its expanded panel into this layer.
             DropdownOverlay(dropdown)=fittingRoom;
-            var panel=dropdown.OpenPanel;
-            panel.anchorMin=new Vector2(0,above ? 1 : 0);
-            panel.anchorMax=new Vector2(1,above ? 1 : 0);
-            panel.pivot=new Vector2(.5f,above ? 0 : 1);
-            panel.anchoredPosition=new Vector2(0,above ? 1 : -1);
-            ClosedPanelPosition(dropdown)=panel.anchoredPosition;
-            dropdown._maxVisibleHeight=Mathf.Min(240,fittingRoom.rect.height*.45f);
+            PositionDropdown(dropdown,above,Mathf.Min(240,fittingRoom.rect.height*.45f));
             dropdown.Interactable=labels.Length>0;
             dropdown.UpdateValue(Mathf.Max(current,0),false);
             if(current<0 || labels.Length==0) dropdown.SetLabelText(name);
@@ -154,6 +148,17 @@ namespace OutfitPresets
                 select(index);
             }));
             return dropdown;
+        }
+
+        static void PositionDropdown(DropDownBox dropdown,bool above,float maxHeight)
+        {
+            var panel=dropdown.OpenPanel;
+            panel.anchorMin=new Vector2(0,above ? 1 : 0);
+            panel.anchorMax=new Vector2(1,above ? 1 : 0);
+            panel.pivot=new Vector2(.5f,above ? 0 : 1);
+            panel.anchoredPosition=new Vector2(0,above ? 1 : -1);
+            ClosedPanelPosition(dropdown)=panel.anchoredPosition;
+            dropdown._maxVisibleHeight=maxHeight;
         }
 
         bool DismissFittingDropdown()

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TMPro;
 using EFT.UI;
 using UnityEngine;
@@ -9,12 +10,12 @@ namespace OutfitPresets
 {
     internal sealed partial class OutfitPicker
     {
-        DropDownBox lowerPicker;
-        RectTransform clothingRow, wttRow, wttControl, managerButton, outfitButton, rowIcon, menuLayer;
-        TextMeshProUGUI currentName;
+        const int MaxVisiblePresets = 6;
+        DropDownBox lowerPicker, outfitDropdown;
+        RectTransform clothingRow, wttRow, wttControl, managerButton, outfitButton, rowIcon;
         OverallScreen overall;
         int lastTop, lastBottom;
-        float nextRowLookup;
+        float nextRowLookup, outfitListHeight;
         Rect managerRect;
 
         void BuildRow(OverallScreen screen, InventoryClothingSelectionPanel panel)
@@ -29,27 +30,61 @@ namespace OutfitPresets
             var icon = anchor.parent.Find("Icon").GetComponent<Image>();
             Skin(rowIcon, icon, Color.white);
             rowIcon.GetComponent<Image>().raycastTarget = false;
-            outfitButton = SelectorFace(nativePicker, "Outfits", ToggleChoices, true, out currentName);
-            managerButton = SelectorFace(lowerPicker, "Outfit manager", OpenManager, false, out _);
+            outfitDropdown = Instantiate(nativePicker,trigger,false);
+            outfitDropdown.name = "Outfits";
+            outfitButton = (RectTransform)outfitDropdown.transform;
+            outfitDropdown._currentValueText.richText = false;
+            // Some EFT dropdowns reference a shared row prefab. Preset names must be literal.
+            if (outfitDropdown._elementTemplate == nativePicker._elementTemplate)
+                outfitDropdown._elementTemplate = Instantiate(nativePicker._elementTemplate,outfitButton,false);
+            outfitDropdown._elementTemplate.gameObject.SetActive(false);
+            outfitDropdown._elementTemplate.GetComponentInChildren<TMP_Text>(true).richText = false;
+            var layout = outfitDropdown.ElementsContainer.GetComponent<VerticalLayoutGroup>();
+            float rowHeight = ((RectTransform)outfitDropdown._elementTemplate.transform).rect.height;
+            outfitListHeight = layout.padding.vertical + MaxVisiblePresets*rowHeight + (MaxVisiblePresets-1)*layout.spacing;
+            // The clothing prefab puts the masked scroll area in front of the scrollbar.
+            // Keep its handle above the rows so it also receives drag events.
+            outfitDropdown._scrollBar.SetAsLastSibling();
+            var wheel = outfitDropdown._scrollBar.gameObject.AddComponent<OutfitScrollbarWheel>();
+            wheel.List = outfitDropdown.OpenPanel.GetComponentInChildren<ScrollRect>(true);
+            outfitDropdown.gameObject.SetActive(true);
+            managerButton = ManagerButton(lowerPicker);
             RefreshChoices();
             nextRowLookup = 0;
             UpdateRow();
         }
 
-        void RefreshChoices() => SyncLabel();
+        void RefreshChoices()
+        {
+            ClearChoices();
+            var outfits = controller.Outfits;
+            bool empty = outfits.Count == 0;
+            outfitDropdown.Show(empty ? new[]{"No saved outfits"} : outfits.Select(o=>o.Name), index=>!empty);
+            DropdownOverlay(outfitDropdown) = root;
+            outfitDropdown.AddDisposable(outfitDropdown.OnValueChanged.Subscribe(Equip));
+            outfitDropdown.AddDisposable(outfitDropdown.OnDropdownClosed.Subscribe(index=>ClearClothingHover()));
+            SyncLabel();
+        }
 
         void SyncLabel()
         {
             lastTop = nativePicker.CurrentIndex;
             lastBottom = lowerPicker.CurrentIndex;
-            currentName.text = "Outfits";
             try
             {
                 Clothing.Current(overall, out var top, out var bottom);
-                foreach (var outfit in controller.Outfits)
-                    if (outfit.Top == top && outfit.Bottom == bottom) { currentName.text = outfit.Name; break; }
+                for (int i=0; i<controller.Outfits.Count; ++i)
+                {
+                    var outfit = controller.Outfits[i];
+                    if (outfit.Top == top && outfit.Bottom == bottom)
+                    {
+                        outfitDropdown.UpdateValue(i,false);
+                        return;
+                    }
+                }
             }
             catch (InvalidOperationException) { }
+            outfitDropdown.SetLabelText("Outfits");
         }
 
         Rect InRoot(RectTransform source)
@@ -85,58 +120,31 @@ namespace OutfitPresets
             Place(managerButton, lower.x-panel.x, lower.y-panel.y, lower.width, lower.height);
             var iconRect = InRoot((RectTransform)nativePicker.transform.parent.Find("Icon"));
             Place(rowIcon,iconRect.x-panel.x,iconRect.y-panel.y,iconRect.width,iconRect.height);
-            if (nativePicker.CurrentIndex != lastTop || lowerPicker.CurrentIndex != lastBottom) SyncLabel();
-        }
-
-        void ToggleChoices()
-        {
-            if (menuLayer) { ClearChoices(); return; }
-            ClosePopup();
-            var rect = InRoot(outfitButton);
-            const float rowHeight = 30;
-            float availableAbove = rect.y - 6;
-            float availableBelow = root.rect.height - rect.yMax - 6;
-            bool above = availableAbove >= rowHeight*2 || availableAbove >= availableBelow;
-            int count = controller.Outfits.Count;
-            float height = Mathf.Min((Mathf.Max(1,count)*rowHeight)+4, rowHeight*8+4,
-                Mathf.Max(1,above ? availableAbove : availableBelow));
-            menuLayer = Box(root,"Dismiss preset list",0,0,0,0);
-            Stretch(menuLayer);
-            Paint(menuLayer,Color.clear);
-            menuLayer.gameObject.AddComponent<Button>().onClick.AddListener(ClearChoices);
-            var list = Box(menuLayer,"Saved outfits",rect.x,above ? rect.y-height-2 : rect.yMax+2,rect.width,height);
-            Paint(list,new Color32(28,30,27,255));
-            list.gameObject.AddComponent<RectMask2D>();
-            var scroll = list.gameObject.AddComponent<ScrollRect>();
-            scroll.viewport = list;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = rowHeight;
-            var entries = Box(list,"Preset choices",0,0,rect.width,Mathf.Max(height,count*rowHeight+4));
-            scroll.content = entries;
-            if (count == 0) Label(entries,"No saved outfits",6,2,rect.width-12,rowHeight,14,Ink);
-            for (int i=0; i<count; ++i)
+            if (outfitDropdown.CurrentState)
             {
-                var outfit = controller.Outfits[i];
-                var row = ActionButton(entries,outfit.Name,2,2+i*rowHeight,rect.width-4,rowHeight-1,
-                    () => { ClearChoices(); Equip(outfit); });
-                var hover = row.gameObject.AddComponent<OutfitHover>();
-                hover.Enter = () => ShowTip(outfit,row);
-                hover.Exit = HideTip;
+                if (blocker) ClosePopup();
             }
+            else
+            {
+                float above = Mathf.Max(1,upper.y + dy - 6);
+                float below = Mathf.Max(1,root.rect.height - upper.yMax - dy - 6);
+                bool opensUp = above > below;
+                float height = Mathf.Min(outfitListHeight,Mathf.Max(above,below));
+                if (outfitDropdown._maxVisibleHeight != height || outfitDropdown.OpenPanel.pivot.y != (opensUp ? 0f : 1f))
+                    PositionDropdown(outfitDropdown,opensUp,height);
+            }
+            if (nativePicker.CurrentIndex != lastTop || lowerPicker.CurrentIndex != lastBottom) SyncLabel();
         }
 
         void ClearChoices()
         {
-            if (!menuLayer) return;
-            HideTip();
-            Discard(menuLayer);
-            menuLayer = null;
+            if (outfitDropdown && outfitDropdown.CurrentState) outfitDropdown.ToggleMenu(false);
         }
 
         void ReleaseRow()
         {
-            ClearChoices();
+            if (outfitDropdown) outfitDropdown.Close();
+            outfitDropdown = null;
             wttControl = wttRow = null;
         }
 
@@ -172,13 +180,12 @@ namespace OutfitPresets
             return row;
         }
 
-        // Copy only the visuals. The original controls keep all their selection callbacks.
-        RectTransform SelectorFace(DropDownBox source, string title, Action click, bool arrow, out TextMeshProUGUI label)
+        RectTransform ManagerButton(DropDownBox source)
         {
-            var face = Box(trigger,title,0,0,1,1);
+            var face = Box(trigger,"Outfit manager",0,0,1,1);
             var backdrop = Paint(face,Color.clear);
             var button = face.gameObject.AddComponent<Button>();
-            button.onClick.AddListener(() => click());
+            button.onClick.AddListener(OpenManager);
             Image background = null;
             foreach (RectTransform layer in source.transform)
             {
@@ -194,28 +201,14 @@ namespace OutfitPresets
             }
             button.targetGraphic = background ? background : backdrop;
             if (source._button) button.colors = source._button.colors;
-            label = Instantiate(source._currentValueText,face,false);
+            var label = Instantiate(source._currentValueText,face,false);
             label.richText = false;
             label.raycastTarget = false;
-            label.text = title;
-            if (arrow)
-            {
-                var arrowView = Instantiate(source._button,face,false);
-                arrowView.enabled = false;
-                foreach (var graphic in arrowView.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
-                // Both states are serialized in the native control; we only need the upward arrow.
-                var opened = arrowView.transform.Find(source._buttonOpen.name);
-                var closed = arrowView.transform.Find(source._buttonClosed.name);
-                if (opened) opened.gameObject.SetActive(true);
-                if (closed) closed.gameObject.SetActive(false);
-            }
-            else
-            {
-                Stretch(label.rectTransform);
-                label.rectTransform.offsetMin = new Vector2(5,0);
-                label.rectTransform.offsetMax = new Vector2(-5,0);
-                label.alignment = TextAlignmentOptions.Center;
-            }
+            label.text = face.name;
+            Stretch(label.rectTransform);
+            label.rectTransform.offsetMin = new Vector2(5,0);
+            label.rectTransform.offsetMax = new Vector2(-5,0);
+            label.alignment = TextAlignmentOptions.Center;
             return face;
         }
 
@@ -287,6 +280,13 @@ namespace OutfitPresets
             Place(surface,rect.x,rect.y,rect.width,rect.height);
             if (resize) ResizeGallery(Plugin.GallerySize.Value);
         }
+    }
+
+    // The native scrollbar is a sibling of the ScrollRect, so wheel events on its handle need forwarding.
+    internal sealed class OutfitScrollbarWheel : MonoBehaviour, IScrollHandler
+    {
+        internal ScrollRect List;
+        public void OnScroll(PointerEventData eventData) => List.OnScroll(eventData);
     }
 
     internal sealed class OutfitWindowDrag : MonoBehaviour, IDragHandler

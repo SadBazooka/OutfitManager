@@ -76,7 +76,7 @@ namespace OutfitPresets
                 return;
             }
             UpdateRow();
-            UpdateClothingHover();
+            UpdateClothingHover(Input.mousePosition);
             if (hoverCard != null) Refresh(hoverCard);
             if (!surface) return;
             foreach (var card in cards)
@@ -190,9 +190,11 @@ namespace OutfitPresets
             var outfits = controller.Outfits;
             var content = Box(viewport, "Outfit entries", 0, 0, available, viewport.rect.height);
             list.content = content;
-            foreach (var outfit in outfits)
+            for (int i=0; i<outfits.Count; ++i)
             {
-                var row = MakeButton(content, "", 0, 0, 120, 160, () => Equip(outfit));
+                int index = i;
+                var outfit = outfits[index];
+                var row = MakeButton(content, "", 0, 0, 120, 160, () => Equip(index));
                 row.name=outfit.Name;
                 var tile=row.GetComponent<Image>();
                 tile.sprite=null;
@@ -373,16 +375,20 @@ namespace OutfitPresets
             DrawPopup();
         }
 
-        void Equip(Outfit outfit)
+        void Equip(int index)
         {
-            string error = controller.Equip(outfit);
+            string error = controller.Equip(controller.Outfits[index]);
             if (error == null)
             {
-                currentName.text = outfit.Name;
+                lastTop = nativePicker.CurrentIndex;
+                lastBottom = lowerPicker.CurrentIndex;
+                outfitDropdown.UpdateValue(index,false);
                 ClosePopup();
             }
             else
             {
+                ClearChoices();
+                SyncLabel();
                 message = error;
                 DrawPopup();
             }

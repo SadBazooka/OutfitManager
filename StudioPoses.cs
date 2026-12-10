@@ -10,8 +10,8 @@ namespace OutfitPresets
     internal sealed partial class StudioView
     {
         private const int ArmedPose = 3;
-        private const int InspectWeapon = 6, HoldSignal = 7;
-        internal static readonly string[] PoseNames = { "Idle", "Lookout", "Alert", "Weapon in hands", "Glance around", "Check hand", "Inspect weapon", "Hold signal" };
+        private const int InspectWeapon = 6;
+        internal static readonly string[] PoseNames = { "Idle", "Lookout", "Alert", "Weapon in hands", "Glance around", "Check hand", "Inspect weapon" };
         private static readonly string[] PoseStates =
             { "GUI.GUI_IDLE", "GUI.LookOut", "GUI.LookOut_Alert", null, "GUI.LookOut_Subtle", "GUI.WeaponCheck_Melee" };
 
@@ -22,7 +22,7 @@ namespace OutfitPresets
         private int poseLayer, poseState;
         private bool repeatWeaponAction;
         private float nextWeaponAction;
-        private static bool UsesWeapon(int index) => index == ArmedPose || index == InspectWeapon || index == HoldSignal;
+        private static bool UsesWeapon(int index) => index == ArmedPose || index == InspectWeapon;
 
         internal void SetPose(int index)
         {
@@ -93,25 +93,19 @@ namespace OutfitPresets
             AccessTools.FieldRefAccess<MenuPlayerPoser,IAnimator>("_weaponAnimator");
         static readonly AccessTools.FieldRef<MenuPlayerPoser, int> WeaponOperation =
             AccessTools.FieldRefAccess<MenuPlayerPoser,int>("_weaponAnimationType");
-        static readonly AccessTools.FieldRef<MenuPlayerPoser, EInteraction> WeaponGesture =
-            AccessTools.FieldRefAccess<MenuPlayerPoser,EInteraction>("_gestureAnimationType");
 
         private void StartWeaponAction()
         {
             var poser=model.ModelPlayerPoser;
             var weapon=WeaponAnimator(poser);
             if(weapon==null) return;
-            bool inspect=PoseIndex==InspectWeapon;
-            int trigger=inspect ? AnimationControllerParametersTable.TRIGGER_LOOK : AnimationControllerParametersTable.TRIGGER_GESTURE;
-            if(!weapon.HasParameter(trigger))
+            if(!weapon.HasParameter(AnimationControllerParametersTable.TRIGGER_LOOK))
             {
                 Status?.Invoke("This weapon does not support this animation.");
                 return;
             }
-            // ChangeWeapon registers Inspect first. The native body animation event triggers
-            // this operation or gesture once the hands and weapon are in position.
-            WeaponOperation(poser)=inspect ? 0 : -1;
-            WeaponGesture(poser)=inspect ? EInteraction.None : EInteraction.HoldGesture;
+            // ChangeWeapon registers Inspect as its first menu operation.
+            WeaponOperation(poser)=0;
             poser.TurnOffLights();
             repeatWeaponAction=true;
             nextWeaponAction=Time.time+5f;
