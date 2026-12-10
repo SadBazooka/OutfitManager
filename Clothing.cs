@@ -37,6 +37,22 @@ namespace OutfitPresets
 
         internal static string ProfileId(OverallScreen screen) => GetProfile(screen).Id;
 
+        internal static List<CustomizationSuite> Choices(OverallScreen screen, bool upper)
+        {
+            var options = GetOptions(screen, out _);
+            return upper ? options.Tops : options.Bottoms;
+        }
+
+        internal static string DisplayName(CustomizationSuite suite) => suite.NameLocalizationKey.Localized();
+
+        internal static string WornSuite(OverallScreen screen, bool upper)
+        {
+            var options = GetOptions(screen, out var panel);
+            var body = GetProfile(screen).Customization;
+            return upper ? WornSuite(options.Tops, panel._upperButtonDropDown, body, EBodyModelPart.Body)
+                : WornSuite(options.Bottoms, panel._lowerButtonDropDown, body, EBodyModelPart.Feet);
+        }
+
         // Keep precisely the lists bound to the vanilla pickers, including modded options and order.
         [HarmonyPatch(typeof(InventoryClothingSelectionPanel), nameof(InventoryClothingSelectionPanel.Show))]
         private static class CaptureOptions

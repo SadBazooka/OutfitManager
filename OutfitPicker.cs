@@ -63,6 +63,8 @@ namespace OutfitPresets
 
         public void Close()
         {
+            CloseFittingRoom();
+            ClearClothingHover();
             ClosePopup();
             ReleaseRow();
             Discard(root);
@@ -71,7 +73,14 @@ namespace OutfitPresets
 
         void LateUpdate()
         {
+            if (fittingRoom)
+            {
+                if (loadingPreview && loadingPreview.enabled && studio.GetComponent<RawImage>().texture)
+                    loadingPreview.enabled = false;
+                return;
+            }
             UpdateRow();
+            UpdateClothingHover();
             if (hoverCard != null) Refresh(hoverCard);
             if (!surface) return;
             foreach (var card in cards)
@@ -214,6 +223,8 @@ namespace OutfitPresets
             int footerY = Mathf.RoundToInt(height - 36);
             var save = ActionButton(surface, "Save current outfit", 12, footerY, 190, 28, () => { saving = true; DrawPopup(); });
             Flexible(save,width,height,bottom:true);
+            var create = ActionButton(surface, "Create new outfit", 207, footerY, Mathf.Min(185,width-237), 28, OpenFittingRoom);
+            Flexible(create,width,height,bottom:true);
             status = Label(surface, message, 10, footerY - 27, width - 20, 25, 13, Ink);
             Flexible(status.rectTransform,width,height,wide:true,bottom:true);
             if (saving)

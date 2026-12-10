@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace OutfitPresets
 {
-    [BepInPlugin("local.spt.outfitpresets", "Outfit Presets", "1.3.0")]
+    [BepInPlugin("local.spt.outfitpresets", "Outfit Presets", "1.4.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -95,6 +95,12 @@ namespace OutfitPresets
                 Clothing.Equip(screen, outfit.Top, outfit.Bottom);
                 return null;
             }
+            catch (Exception ex) { return Report(ex); }
+        }
+
+        internal string SaveCombination(string name, string top, string bottom)
+        {
+            try { store.Save(name, top, bottom); return null; }
             catch (Exception ex) { return Report(ex); }
         }
 

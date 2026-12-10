@@ -140,10 +140,10 @@ namespace OutfitPresets
             wttControl = wttRow = null;
         }
 
-        RectTransform ActionButton(RectTransform parent,string title,float x,float y,float w,float h,Action action)
+        RectTransform ActionButton(RectTransform parent,string title,float x,float y,float w,float h,Action action,bool commandStyle=false)
         {
             var ctx = ItemUiContext.Instance;
-            if (parent == surface && ctx && ctx._messageWindow)
+            if ((parent == surface || commandStyle) && ctx && ctx._messageWindow)
             {
                 var template = ctx._messageWindow.GetComponentInChildren<DefaultUIButton>(true);
                 if (template)

@@ -4,7 +4,7 @@ Save your PMC's top and pants together under a name. Hover over a preset on **Ch
 
 ## Install on SPT 4.1.6
 
-1. Close the game client and download **OutfitPresets-1.3.0.zip** from [Releases](https://github.com/SadBazooka/SPT-OutfitPresets/releases).
+1. Close the game client and obtain the Outfit Presets installation ZIP for your version. Published packages are on the [Releases page](https://github.com/SadBazooka/SPT-OutfitPresets/releases).
 2. Extract the archive into the SPT folder containing EscapeFromTarkov.exe. The plugin belongs at `BepInEx/plugins/OutfitPresets/OutfitPresets.dll`.
 3. Start the client and open **Character → Overall**.
 
@@ -17,6 +17,14 @@ Use the gallery to compare outfits. Drag the title bar to move the manager, drag
 ![Overall screen controls](screenshots/v1.3-rows.png)
 
 ![Outfit Manager](screenshots/v1.3-manager.png)
+
+### Fitting room (1.4.0)
+
+Hover over a top or bottom in the standard clothing dropdowns to see it with the other piece your PMC is wearing.
+
+In **Outfit Manager**, select **Create new outfit** to open the full-screen fitting room. Choose clothing from the pieces available to your PMC. Drag the model view to rotate, right-drag to pan, and scroll to zoom. Use **Pose** to change stance. Select armor, a rig, or headwear from your equipment and stash, or switch **Show gear** off to see the clothing alone.
+
+Enter a name and select **Save outfit** to add the top and pants to the gallery. Gear and pose apply only during the fitting session. **Back** returns to the gallery and discards the fitting session.
 
 ## Presets and settings
 
