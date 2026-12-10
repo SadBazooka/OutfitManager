@@ -18,6 +18,17 @@ Use the gallery to compare outfits. Drag the title bar to move the manager, drag
 
 ![Outfit Manager](screenshots/v1.3-manager.png)
 
+## Presets and settings
+
+Both paths are relative to the SPT folder containing `EscapeFromTarkov.exe`.
+
+- **Saved outfits** — `BepInEx/config/OutfitPresets/<profile-id>.json`. The mod creates a file for each PMC when you save that PMC's first outfit. Back up this folder to keep your named presets.
+- **Preview settings** — `BepInEx/config/local.spt.outfitpresets.cfg`. In `[Preview]`, `ShowGear` controls whether equipped gear appears in previews (default `false`). In `[Gallery]`, `PreviewSize` sets thumbnail size from 1 to 5 (default 3).
+
+## VirusTotal
+
+[View the VirusTotal report for OutfitPresets.dll from release 1.3.0](https://www.virustotal.com/gui/file/56b430b46b750da26e5bd07dd46366bdf610326021179bf713fd0742190854f5/detection)
+
 ## Build
 
 Clone this repository into `<SPT>/source/OutfitPresets`. With a .NET SDK installed, run `.\build.ps1` in PowerShell. It builds against your installed game and BepInEx assemblies and writes `bin/OutfitPresets.dll`.
