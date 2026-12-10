@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+using EFT;
+using EFT.UI;
+using HarmonyLib;
+using UnityEngine;
+
+namespace OutfitPresets
+{
+    [BepInPlugin("local.spt.outfitpresets", "Outfit Presets", "1.3.0")]
+    public sealed class Plugin : BaseUnityPlugin
+    {
+        internal static ManualLogSource Log;
+        internal static ConfigEntry<bool> Gear;
+        internal static ConfigEntry<int> GallerySize;
+        void Awake()
+        {
+            Log = Logger;
+            Gear = Config.Bind("Preview", "ShowGear", false, "Show your equipped gear in outfit previews.");
+            GallerySize = Config.Bind("Gallery", "PreviewSize", 3, new ConfigDescription(
+                "Size of outfit pictures in the gallery.", new AcceptableValueRange<int>(1, 5)));
+            new Harmony("local.spt.outfitpresets").PatchAll(typeof(Plugin).Assembly);
+            Log.LogInfo("Outfit Presets loaded.");
+        }
+    }
+
+    [HarmonyPatch(typeof(OverallScreen), nameof(OverallScreen.Show))]
+    internal static class ShowOutfits
+    {
+        static void Postfix(OverallScreen __instance, Profile currentProfile, bool isInMatching)
+        {
+            try
+            {
+                CloseOutfits.Clean(__instance);
+                if (isInMatching || currentProfile == null || currentProfile.Info.Side == EPlayerSide.Savage)
+                    return;
+                Clothing.Bind(__instance, currentProfile);
+                var store = new OutfitStore(Path.Combine(BepInEx.Paths.ConfigPath, "OutfitPresets"), currentProfile.Id);
+                var preview = Component<OutfitPreview>(__instance.gameObject);
+                preview.Bind(__instance);
+                Component<OutfitPicker>(__instance.gameObject).Bind(__instance, new OutfitController(__instance, store), preview);
+            }
+            catch (Exception ex) { Plugin.Log.LogError(ex); }
+        }
+
+        static T Component<T>(GameObject host) where T : Component
+        {
+            return host.GetComponent<T>() ?? host.AddComponent<T>();
+        }
+    }
+
+    [HarmonyPatch(typeof(OverallScreen), nameof(OverallScreen.Close))]
+    internal static class CloseOutfits
+    {
+        static void Prefix(OverallScreen __instance) => Clean(__instance);
+
+        internal static void Clean(OverallScreen screen)
+        {
+            screen.GetComponent<OutfitPicker>()?.Close();
+            screen.GetComponent<OutfitPreview>()?.Clear();
+        }
+    }
+
+    internal sealed class OutfitController
+    {
+        readonly OverallScreen screen;
+        readonly OutfitStore store;
+        internal OutfitController(OverallScreen screen, OutfitStore store)
+        {
+            this.screen = screen;
+            this.store = store;
+        }
+        public IReadOnlyList<Outfit> Outfits => store.Outfits;
+        public bool ShowGear { get => Plugin.Gear.Value; set => Plugin.Gear.Value = value; }
+
+        public string Save(string name)
+        {
+            try
+            {
+                Clothing.Current(screen, out var top, out var bottom);
+                store.Save(name, top, bottom);
+                return null;
+            }
+            catch (Exception ex) { return Report(ex); }
+        }
+
+        public string Equip(Outfit outfit)
+        {
+            try
+            {
+                Clothing.Equip(screen, outfit.Top, outfit.Bottom);
+                return null;
+            }
+            catch (Exception ex) { return Report(ex); }
+        }
+
+        static string Report(Exception ex)
+        {
+            Plugin.Log.LogWarning(ex.Message);
+            return ex.Message;
+        }
+    }
+}
