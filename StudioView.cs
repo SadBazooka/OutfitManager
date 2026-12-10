@@ -14,7 +14,7 @@ namespace OutfitPresets
     [RequireComponent(typeof(RawImage))]
     internal sealed class StudioView : MonoBehaviour, IDragHandler, IScrollHandler
     {
-        private static readonly Color Backdrop = new Color(0.105f, 0.12f, 0.12f);
+        private const float FieldOfView = 30f;
         private static readonly string[] PoseStates = { "GUI.GUI_IDLE", "GUI.LookOut", "GUI.LookOut_Alert" };
         private static readonly string[] PoseNames = { "Idle", "Lookout", "Alert" };
 
@@ -23,18 +23,51 @@ namespace OutfitPresets
         private PlayerModelLoader model;
         private GameObject stage;
         private Camera studioCamera;
+        private Transform lightRig;
         private RenderTexture target;
+        private readonly Vector3[] corners = new Vector3[4];
+        private LODGroup[] detailGroups = Array.Empty<LODGroup>();
         private Vector3 center, front, pan;
+        private float frameHeight, visibleHeight, viewportHeight;
         private float yaw, pitch, zoom = 1f;
         private int pose;
 
         internal Action<string> Status { get; set; }
         internal string PoseName => PoseNames[pose];
 
+        internal static void AddBackdrop(RectTransform room)
+        {
+            var background = new GameObject("Fitting room backdrop", typeof(RectTransform), typeof(Image));
+            var frame = (RectTransform)background.transform;
+            frame.SetParent(room, false);
+            frame.SetAsFirstSibling();
+            frame.anchorMin = Vector2.zero;
+            frame.anchorMax = Vector2.one;
+            frame.offsetMin = frame.offsetMax = Vector2.zero;
+            background.GetComponent<Image>().color = new Color32(20, 21, 19, 255);
+
+            foreach (var screen in Resources.FindObjectsOfTypeAll<ObtainPrestigeScreen>())
+            {
+                var source = screen.transform.Find("Content/BackgroundContainer/Background");
+                var sprite = source ? source.GetComponent<Image>()?.sprite : null;
+                if (!sprite)
+                    continue;
+                var art = new GameObject("Hideout panorama", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
+                art.transform.SetParent(frame, false);
+                var picture = art.GetComponent<Image>();
+                picture.sprite = sprite;
+                picture.raycastTarget = false;
+                var fitter = art.GetComponent<AspectRatioFitter>();
+                fitter.aspectRatio = sprite.rect.width / sprite.rect.height;
+                fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                break;
+            }
+        }
+
         private void Awake()
         {
             image = GetComponent<RawImage>();
-            image.color = Backdrop;
+            image.color = Color.clear;
         }
 
         internal void Show(Profile profile, string top, string bottom, InventoryEquipment equipment)
@@ -107,22 +140,31 @@ namespace OutfitPresets
             var height = head != null ? head.position.y - stage.transform.position.y : 1.7f;
             if (!(height > 1f && height < 2.3f))
                 height = 1.7f;
-            center = stage.transform.position + Vector3.up * (height * 0.52f);
+            center = stage.transform.position + Vector3.up * Mathf.Max(0.96f, height * 0.54f);
+            frameHeight = Mathf.Max(1.13f, height * 0.62f);
+            detailGroups = body.GetComponentsInChildren<LODGroup>(true);
+            foreach (var group in detailGroups)
+                group.ForceLOD(0);
             front = Vector3.ProjectOnPlane(body.transform.forward, Vector3.up).normalized;
             if (front.sqrMagnitude < 0.5f)
                 front = Vector3.back;
             studioCamera = AddChild<Camera>(stage.transform, "Studio camera");
             studioCamera.enabled = false;
             studioCamera.clearFlags = CameraClearFlags.SolidColor;
-            studioCamera.backgroundColor = Backdrop;
+            studioCamera.backgroundColor = Color.clear;
             studioCamera.cullingMask = 1 << layer;
-            studioCamera.orthographic = true;
+            studioCamera.fieldOfView = FieldOfView;
+            studioCamera.allowHDR = false;
+            studioCamera.allowDynamicResolution = false;
+            studioCamera.gameObject.AddComponent<StreamingController>().streamingMipmapBias = -1f;
             studioCamera.nearClipPlane = 0.05f;
             studioCamera.farClipPlane = 10f;
 
             // Move the softbox lights with the camera so the back of an outfit is also visible.
-            AddLight(new Vector3(-1.4f, 1.2f, 1.6f), layer, 3.4f);
-            AddLight(new Vector3(1.6f, 0.6f, 1.8f), layer, 1.7f);
+            lightRig = new GameObject("Studio light rig").transform;
+            lightRig.SetParent(stage.transform, false);
+            AddLight(new Vector3(-1.4f, 1.2f, -2.2f), layer, 3.4f);
+            AddLight(new Vector3(1.6f, 0.6f, -1.8f), layer, 1.7f);
             Resize();
             studioCamera.enabled = true;
         }
@@ -136,7 +178,7 @@ namespace OutfitPresets
 
         private void AddLight(Vector3 position, int layer, float intensity)
         {
-            var light = AddChild<Light>(studioCamera.transform, "Studio light");
+            var light = AddChild<Light>(lightRig, "Studio light");
             light.type = LightType.Point;
             light.renderMode = LightRenderMode.ForcePixel;
             light.cullingMask = 1 << layer;
@@ -153,18 +195,27 @@ namespace OutfitPresets
 
         private void Resize()
         {
-            var rect = image.rectTransform.rect;
-            var scale = image.canvas ? image.canvas.scaleFactor : 1f;
-            var width = Mathf.Max(1f, rect.width * scale);
-            var height = Mathf.Max(1f, rect.height * scale);
-            var reduction = Mathf.Min(1f, 1200f / Mathf.Max(width, height));
+            var canvas = image.canvas.rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            image.rectTransform.GetWorldCorners(corners);
+            var lowerLeft = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+            var upperLeft = RectTransformUtility.WorldToScreenPoint(camera, corners[1]);
+            var upperRight = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+            float width = Mathf.Max(1f, Vector2.Distance(upperLeft, upperRight));
+            float height = viewportHeight = Mathf.Max(1f, Vector2.Distance(lowerLeft, upperLeft));
+            float reduction = Mathf.Min(1f, SystemInfo.maxTextureSize / Mathf.Max(width, height));
             int w = Mathf.Max(1, Mathf.RoundToInt(width * reduction));
             int h = Mathf.Max(1, Mathf.RoundToInt(height * reduction));
             if (target && target.width == w && target.height == h)
                 return;
 
             ReleaseTexture();
-            target = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32)
+            var descriptor = new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 24)
+            {
+                msaaSamples = 2, useMipMap = false, autoGenerateMips = false, useDynamicScale = false
+            };
+            descriptor.msaaSamples = SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor);
+            target = new RenderTexture(descriptor)
             {
                 name = "Outfit Studio preview", hideFlags = HideFlags.HideAndDontSave
             };
@@ -181,9 +232,12 @@ namespace OutfitPresets
             var right = Vector3.Cross(direction, Vector3.up).normalized;
             direction = Quaternion.AngleAxis(pitch, right) * direction;
             var focus = center + pan;
-            studioCamera.transform.position = focus + direction * 3.8f;
+            visibleHeight = Mathf.Max(frameHeight, 0.55f / studioCamera.aspect) * zoom;
+            var distance = visibleHeight / Mathf.Tan(FieldOfView * Mathf.Deg2Rad * 0.5f);
+            studioCamera.transform.position = focus + direction * distance;
             studioCamera.transform.LookAt(focus, Vector3.up);
-            studioCamera.orthographicSize = Mathf.Max(1.12f, 0.55f / studioCamera.aspect) * zoom;
+            studioCamera.farClipPlane = distance + 4f;
+            lightRig.SetPositionAndRotation(center, studioCamera.transform.rotation);
         }
 
         public void OnDrag(PointerEventData e)
@@ -197,9 +251,8 @@ namespace OutfitPresets
             }
             else
             {
-                float pixels = Mathf.Max(1f, image.rectTransform.rect.height * image.canvas.scaleFactor);
                 var delta = studioCamera.transform.right * e.delta.x + studioCamera.transform.up * e.delta.y;
-                pan = Vector3.ClampMagnitude(pan - delta * (2f * studioCamera.orthographicSize / pixels), 1.5f);
+                pan = Vector3.ClampMagnitude(pan - delta * (2f * visibleHeight / viewportHeight), 1.5f);
             }
             MoveCamera();
             e.Use();
@@ -245,7 +298,7 @@ namespace OutfitPresets
                 return;
             studioCamera.targetTexture = null;
             image.texture = null;
-            image.color = Backdrop;
+            image.color = Color.clear;
             target.Release();
             Destroy(target);
             target = null;
@@ -256,12 +309,17 @@ namespace OutfitPresets
             if (stage)
                 stage.SetActive(false);
             ReleaseTexture();
+            // Equipment renderers may return to the game's asset pool.
+            foreach (var group in detailGroups)
+                if (group) group.ForceLOD(-1);
+            detailGroups = Array.Empty<LODGroup>();
             model?.Clear();
             model = null;
             if (stage)
                 Destroy(stage);
             stage = null;
             studioCamera = null;
+            lightRig = null;
         }
 
         private void Clear()

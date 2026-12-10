@@ -62,6 +62,7 @@ namespace OutfitPresets
 
         internal IReadOnlyList<string> Labels(EquipmentSlot slot) => choices[slot].Labels;
         internal int Selected(EquipmentSlot slot) => choices[slot].Selected;
+        internal Item ItemAt(EquipmentSlot slot,int index) => choices[slot].Items[index];
 
         internal void Select(EquipmentSlot slot, int index)
         {

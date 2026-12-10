@@ -18,13 +18,17 @@ Use the gallery to compare outfits. Drag the title bar to move the manager, drag
 
 ![Outfit Manager](screenshots/v1.3-manager.png)
 
-### Fitting room (1.4.0)
+### Fitting room
 
 Hover over a top or bottom in the standard clothing dropdowns to see it with the other piece your PMC is wearing.
 
-In **Outfit Manager**, select **Create new outfit** to open the full-screen fitting room. Choose clothing from the pieces available to your PMC. Drag the model view to rotate, right-drag to pan, and scroll to zoom. Use **Pose** to change stance. Select armor, a rig, or headwear from your equipment and stash, or switch **Show gear** off to see the clothing alone.
+In **Outfit Manager**, select **Create new outfit** to open the full-screen fitting room. Browse the **Clothing** catalog or search for a piece by name. Select a card to try it on. The upper- and lower-body lists come from your PMC's clothing selectors, including available pieces registered by clothing mods.
+
+Drag the model view to rotate, right-drag to pan, and scroll to zoom. Use **Pose** to change stance. Open **Equipment** to try on armor, a rig, or headwear from your equipment and stash. Switch **Show gear** off to see the clothing alone.
 
 Enter a name and select **Save outfit** to add the top and pants to the gallery. Gear and pose apply only during the fitting session. **Back** returns to the gallery and discards the fitting session.
+
+![Fitting room with the WTT MC Black shirt and USEC Rangemaster pants in the test scene](screenshots/v1.5-fitting-room.png)
 
 ## Presets and settings
 

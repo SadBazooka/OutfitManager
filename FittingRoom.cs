@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using EFT;
 using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.UI;
+using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -48,93 +48,96 @@ namespace OutfitPresets
                 fittingGear = new FittingGear(fittingProfile);
                 showFittingGear = controller.ShowGear;
                 blocker.gameObject.SetActive(false);
-                var canvas = root.GetComponentInParent<Canvas>().rootCanvas;
-                fittingRoom = Box(canvas.transform, "Outfit fitting room", 0, 0, 0, 0);
-                Stretch(fittingRoom);
-                Paint(fittingRoom, new Color32(22,24,23,255));
+                MountFittingRoom();
+                StudioView.AddBackdrop(fittingRoom);
                 Canvas.ForceUpdateCanvases();
                 float w = fittingRoom.rect.width, h = fittingRoom.rect.height;
-                float side = Mathf.Clamp(w * .26f, 270, 400);
-                var holder = ItemUiContext.Instance ? ItemUiContext.Instance._magPresetWindow : null;
+                float split = Mathf.Round(w * .40f);
+                var ctx = ItemUiContext.Instance;
+                var holder = ctx ? ctx._magPresetWindow : null;
                 var presetList = holder ? holder.transform.Find("Content/PresetListContainer/PresetList") : null;
-                var header = Box(fittingRoom, "Title bar", 0, 0, w, 55);
-                Flexible(header,w,h,wide:true);
-                Skin(header, ImageAt(presetList,"Caption Panel"), new Color32(17,19,18,255));
-                Label(header,"OUTFIT MANAGER   /   CREATE NEW OUTFIT",22,0,w-156,55,22,Ink);
-                var back = ActionButton(header,"Back",w-110,12,94,30,ReturnToManager,true);
-                Flexible(back,w,h,right:true);
 
-                var view = Box(fittingRoom,"Character preview",0,56,w-side-1,h-102);
-                Flexible(view,w,h,wide:true,tall:true);
-                var picture = view.gameObject.AddComponent<RawImage>();
-                picture.color = Color.white;
+                var header = NativeHeading(fittingRoom,"Fitting room",12,8,w-24,46);
+                Flexible(header,w,h,wide:true);
+                var side = Label(header,fittingProfile.Info.Side.ToString().ToUpperInvariant(),
+                    w-224,0,74,46,18,Ink,TextAnchor.MiddleCenter);
+                Flexible(side.rectTransform,w-24,46,right:true);
+                var back = ActionButton(header,"Back",w-132,6,96,34,ReturnToManager,true);
+                Flexible(back,w-24,46,right:true);
+
+                var view = Box(fittingRoom,"Character preview",4,58,split-8,h-158);
+                Flexible(view,w,h,tall:true);
                 studio = view.gameObject.AddComponent<StudioView>();
                 loadingPreview = Label(view,"Loading preview…",0,0,0,0,18,Ink,TextAnchor.MiddleCenter);
                 Stretch(loadingPreview.rectTransform);
-                var hints = Label(fittingRoom,"Drag to rotate     •     Right-drag to pan     •     Scroll to zoom",
-                    16,h-45,w-side-32,44,14,Ink,TextAnchor.MiddleCenter);
-                Flexible(hints.rectTransform,w,h,wide:true,bottom:true);
+                var hints = Label(fittingRoom,"Drag to rotate   •   Right-drag to pan   •   Scroll to zoom",
+                    8,h-104,split-16,28,13,Ink,TextAnchor.MiddleCenter);
+                Flexible(hints.rectTransform,w,h,bottom:true);
 
-                var rail = Box(fittingRoom,"Fitting controls",w-side,56,side,h-56);
-                Flexible(rail,w,h,right:true,tall:true);
-                Skin(rail,ImageAt(holder ? holder.transform : null,"Background"),new Color32(35,37,34,255));
-                if (holder) CopyDecoration(holder.transform,"Content/Border",rail);
-                var controls = Box(rail,"Scroll area",0,0,side,h-56-126);
-                Flexible(controls,side,h-56,tall:true);
-                Paint(controls, Color.clear);
-                controls.gameObject.AddComponent<RectMask2D>();
-                var scroll = controls.gameObject.AddComponent<ScrollRect>();
-                scroll.viewport = controls;
-                scroll.horizontal = false;
-                scroll.movementType = ScrollRect.MovementType.Clamped;
-                scroll.scrollSensitivity = 32;
-                var body = Box(controls,"Options",0,0,side,500);
-                scroll.content = body;
-                float sw = side-32;
-                Section(body,"CLOTHING",16,10,sw);
-                FittingChoice(body,"Top",42,sw,tops.Select(Clothing.DisplayName).ToArray(),top,
-                    i => { fittingTop=tops[i].Id.ToString(); RenderFitting(); });
-                FittingChoice(body,"Bottom",102,sw,bottoms.Select(Clothing.DisplayName).ToArray(),bottom,
-                    i => { fittingBottom=bottoms[i].Id.ToString(); RenderFitting(); });
-                Section(body,"EQUIPMENT",16,174,sw);
-                RectTransform mark = null;
-                var toggle = MakeButton(body,"",16,211,sw,30,() => {
-                    showFittingGear = !showFittingGear;
-                    mark.gameObject.SetActive(showFittingGear);
+                float catalogWidth = w-split-18, catalogHeight = h-153;
+                var catalogPage = Box(fittingRoom,"Clothing catalog",split,64,catalogWidth,catalogHeight);
+                Flexible(catalogPage,w,h,wide:true,tall:true);
+                var equipmentPage = Box(fittingRoom,"Equipment fitting",split,64,catalogWidth,catalogHeight);
+                Flexible(equipmentPage,w,h,wide:true,tall:true);
+                var tabs = Box(header,"Fitting tabs",split-12,3,292,40);
+                Action<bool> setClothing=null, setEquipment=null;
+                void SelectPage(bool equipment)
+                {
+                    catalogPage.gameObject.SetActive(!equipment);
+                    equipmentPage.gameObject.SetActive(equipment);
+                    setClothing(!equipment);
+                    setEquipment(equipment);
+                }
+                NativeFittingTab(tabs,"Clothing",0,0,140,40,()=>SelectPage(false),out setClothing);
+                NativeFittingTab(tabs,"Equipment",144,0,140,40,()=>SelectPage(true),out setEquipment);
+                DrawClothingCatalog(catalogPage,catalogWidth,catalogHeight,tops,bottoms,(upper,i)=>{
+                    if (upper) fittingTop=tops[i].Id.ToString();
+                    else fittingBottom=bottoms[i].Id.ToString();
                     RenderFitting();
                 });
-                var checkbox = Box(toggle,"Checkbox",8,6,18,18);
-                Paint(checkbox, new Color32(109,110,98,255)).raycastTarget = false;
-                Paint(Box(checkbox,"Inset",1,1,16,16),Panel).raycastTarget = false;
-                mark = Box(checkbox,"Check",2,1,14,14);
-                CheckStroke(mark,0,7,6,-40);
-                CheckStroke(mark,4,10,12,48);
-                mark.gameObject.SetActive(showFittingGear);
-                Label(toggle,"Show gear",34,0,sw-42,30,15,Ink);
-                void GearChoice(string title, EquipmentSlot slot, float y)
-                {
-                    FittingChoice(body,title,y,sw,fittingGear.Labels(slot),fittingGear.Selected(slot),i => {
-                        fittingGear.Select(slot,i);
-                        showFittingGear = true;
-                        mark.gameObject.SetActive(true);
-                        RenderFitting();
-                    });
-                }
-                GearChoice("Body armor",EquipmentSlot.ArmorVest,249);
-                GearChoice("Chest rig",EquipmentSlot.TacticalVest,309);
-                GearChoice("Headwear",EquipmentSlot.Headwear,369);
-                var poseButton = MakeButton(body,"",16,448,sw,32,() => {
-                    studio.NextPose(); poseText.text = "Pose    /    " + studio.PoseName + "    ›";
-                });
-                poseText = Label(poseButton,"Pose    /    "+studio.PoseName+"    ›",8,0,sw-16,32,15,Ink);
 
-                float footerY = h-56-120;
-                var footer = Box(rail,"Save outfit",0,footerY,side,120);
-                Flexible(footer,side,h-56,bottom:true);
-                Paint(footer,new Color32(25,27,25,255));
-                outfitName = MakeInput(footer,16,12,sw,32);
-                ActionButton(footer,"Save outfit",16,52,sw,32,SaveFitting,true);
-                fittingStatus = Label(footer,"",16,86,sw,30,13,Accent);
+                var footer = Box(fittingRoom,"Fitting actions",12,h-70,w-24,60);
+                Flexible(footer,w,h,wide:true,bottom:true);
+                Skin(footer,ImageAt(presetList,"Caption Panel"), new Color32(26,28,27,245));
+                float gearWidth = Mathf.Min(147,(split-34)*.46f);
+                var gearButton = MakeButton(footer,"",8,12,gearWidth,34,()=>{
+                    showFittingGear=!showFittingGear; gearIndicator.SetActive(showFittingGear); RenderFitting();
+                });
+                var modding = Array.Find(Resources.FindObjectsOfTypeAll<EFT.UI.WeaponModding.WeaponModdingScreen>(),
+                    screen => screen._allClassesToggle && screen._allClassesToggle.targetGraphic is Image);
+                var nativeCheck = modding ? modding._allClassesToggle : null;
+                var checkbox=Box(gearButton,"Checkbox",7,7,20,20);
+                Skin(checkbox,nativeCheck ? nativeCheck.targetGraphic as Image : nativePicker._background,Panel);
+                checkbox.GetComponent<Image>().raycastTarget=false;
+                var mark=Box(checkbox,"Check",1,1,18,18);
+                if (nativeCheck && nativeCheck.graphic is Image tick)
+                {
+                    Skin(mark,tick,Ink);
+                    mark.GetComponent<Image>().raycastTarget=false;
+                }
+                else
+                {
+                    CheckStroke(mark,1,7,6,-40);
+                    CheckStroke(mark,5,10,12,48);
+                }
+                gearIndicator=mark.gameObject;
+                gearIndicator.SetActive(showFittingGear);
+                Label(gearButton,"Show gear",31,0,gearWidth-35,34,15,Ink);
+                float poseWidth = Mathf.Min(196,split-gearWidth-34);
+                var poseButton=MakeButton(footer,"",gearWidth+14,12,poseWidth,34,()=>{
+                    studio.NextPose(); poseText.text="Pose   /   "+studio.PoseName+"   ›";
+                });
+                poseText=Label(poseButton,"Pose   /   "+studio.PoseName+"   ›",7,0,poseWidth-10,34,15,Ink);
+                float nameWidth = Mathf.Min(310,(w-split)*.55f);
+                outfitName=MakeInput(footer,w-180-nameWidth,12,nameWidth,35);
+                Flexible((RectTransform)outfitName.transform,w-24,60,right:true);
+                var saveButton=ActionButton(footer,"Save outfit",w-170,12,135,35,SaveFitting,true);
+                Flexible(saveButton,w-24,60,right:true);
+                fittingStatus=Label(fittingRoom,"",split,h-91,catalogWidth,20,13,Accent);
+                Flexible(fittingStatus.rectTransform,w,h,bottom:true,wide:true);
+
+                SelectPage(false);
+                DrawEquipmentPage(equipmentPage,catalogWidth);
                 studio.Status = s => {
                     if (fittingStatus) fittingStatus.text = s;
                     if (loadingPreview) loadingPreview.enabled = false;
@@ -150,29 +153,51 @@ namespace OutfitPresets
             }
         }
 
-        void Section(RectTransform parent,string title,float x,float y,float width)
-        {
-            Label(parent,title,x,y,width,25,17,Accent);
-            var line = Box(parent,"Separator",x,y+26,width,1);
-            Paint(line,new Color32(90,91,80,255)).raycastTarget = false;
-        }
+        GameObject gearIndicator;
 
-        void FittingChoice(RectTransform parent,string title,float y,float width,
-            IReadOnlyList<string> values,int index,Action<int> changed)
+        void DrawEquipmentPage(RectTransform parent,float width)
         {
-            Label(parent,title,16,y,width,19,13,Accent);
-            TextMeshProUGUI value = null;
-            var button = MakeButton(parent,"",16,y+20,width,29,() => {
-                PickFittingValue(title, values, index, next => {
-                    index=next;
-                    value.text=values[next];
-                    changed(next);
+            var slots = Resources.FindObjectsOfTypeAll<SlotView>();
+            float rowWidth=Mathf.Min(width,680);
+            void SlotRow(string title,EquipmentSlot slot,int rowIndex)
+            {
+                TextMeshProUGUI caption=null;
+                FittingSlotImage icon=null;
+                var values=fittingGear.Labels(slot);
+                var row=MakeButton(parent,"",0,12+rowIndex*90,rowWidth,80,()=>{
+                    PickFittingValue(title,values,fittingGear.Selected(slot),next=>{
+                        fittingGear.Select(slot,next);
+                        caption.text=values[next];
+                        icon.Show(fittingGear.ItemAt(slot,next));
+                        showFittingGear=true;
+                        gearIndicator.SetActive(true);
+                        RenderFitting();
+                    });
                 });
-            });
-            value = Label(button,values[index],8,0,width-38,29,16,Ink);
-            Label(button,"▾",width-27,0,22,29,16,Ink,TextAnchor.MiddleCenter);
+                var native = Array.Find(slots,s=>s.name.IndexOf(slot.ToString(),StringComparison.OrdinalIgnoreCase)>=0
+                    && s._slotBackground && s._emptyBorder);
+                if (!native) native=Array.Find(slots,s=>s._slotBackground && s._emptyBorder);
+                var tile=Box(row,title+" icon",5,5,72,70);
+                Skin(tile,native ? native._slotBackground : null,new Color32(90,94,91,120));
+                tile.GetComponent<Image>().raycastTarget=false;
+                var graphic=Box(tile,"Item",2,2,68,66);
+                icon=graphic.gameObject.AddComponent<FittingSlotImage>();
+                icon.Show(fittingGear.ItemAt(slot,fittingGear.Selected(slot)));
+                if (native)
+                {
+                    var frame=Box(tile,"Slot border",0,0,0,0);
+                    Stretch(frame);
+                    Skin(frame,native._emptyBorder,Accent);
+                    frame.GetComponent<Image>().raycastTarget=false;
+                }
+                Label(row,title.ToUpperInvariant(),89,7,rowWidth-110,22,13,Accent);
+                caption=Label(row,values[fittingGear.Selected(slot)],89,31,rowWidth-130,34,20,Ink);
+                Label(row,"›",rowWidth-36,12,28,56,20,Ink,TextAnchor.MiddleCenter);
+            }
+            SlotRow("Body armor",EquipmentSlot.ArmorVest,0);
+            SlotRow("Chest rig",EquipmentSlot.TacticalVest,1);
+            SlotRow("Headwear",EquipmentSlot.Headwear,2);
         }
-
         void PickFittingValue(string title,IReadOnlyList<string> values,int selected,Action<int> choose)
         {
             CloseFittingChoices();
@@ -184,7 +209,7 @@ namespace OutfitPresets
             float width=Mathf.Min(420,w-32),height=Mathf.Min(h-48, Mathf.Min(540,values.Count*32+52));
             var panel=Box(choiceLayer,title,w-width-16,Mathf.Max(16,(h-height)*.5f),width,height);
             Paint(panel,new Color32(30,32,29,255));
-            Label(panel,title.ToUpperInvariant(),12,3,width-62,36,17,Accent);
+            NativeHeading(panel,title,0,0,width,36);
             ActionButton(panel,"×",width-43,5,35,27,CloseFittingChoices);
             var clip=Box(panel,"Choices",6,42,width-12,height-48);
             Paint(clip,new Color32(19,21,20,255));
@@ -239,6 +264,8 @@ namespace OutfitPresets
         void CloseFittingRoom()
         {
             CloseFittingChoices();
+            ClearCatalog();
+            gearIndicator=null;
             Discard(fittingRoom);
             fittingRoom=null;
             studio=null;

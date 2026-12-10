@@ -404,7 +404,9 @@ namespace OutfitPresets
         InputField MakeInput(RectTransform parent, float x,float y,float width,float height)
         {
             var box = Box(parent, "Outfit name", x,y,width,height);
-            var image = Paint(box,new Color32(49,50,46,255));
+            Skin(box,nativePicker._background,new Color32(35,36,34,245));
+            var image = box.GetComponent<Image>();
+            CopyDecoration(nativePicker.transform,"Border",box);
             var input = box.gameObject.AddComponent<InputField>();
             input.targetGraphic = image;
             input.textComponent = InputLabel(box, "", 6, 0, width-12, height, 14, Ink);
