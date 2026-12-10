@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using EFT.UI;
 using TMPro;
 using UnityEngine;
@@ -9,7 +10,8 @@ namespace OutfitPresets
     internal sealed partial class OutfitPicker
     {
         Outfit editingPreset;
-        RectTransform fittingSave, deletePrompt;
+        RectTransform fittingSave;
+        DialogWindowContext deletePrompt;
 
         void DrawPresetBar(float split,float width,float height,float catalogWidth)
         {
@@ -21,12 +23,10 @@ namespace OutfitPresets
             float labelWidth=Mathf.Min(58,w*.12f);
             float nameWidth=w-labelWidth-actionWidth*2-16;
             Label(bar,"PRESET",6,0,labelWidth-6,40,13,Accent);
-            outfitName=MakeInput(bar,labelWidth,4,nameWidth,32,"Outfit name",true);
-            RectTransform load=null;
-            load=ActionButton(bar,"Load preset",labelWidth+nameWidth+4,4,actionWidth,32,()=>{
-                var outfits=controller.Outfits;
-                OpenFittingList(load,"Load preset",outfits.Count,i=>outfits[i].Name,i=>LoadFittingPreset(outfits[i]),editingPreset?.Name);
-            },true);
+            outfitName=NativeTextInput(bar,"Outfit name",labelWidth,4,nameWidth,32);
+            var outfits=controller.Outfits.ToArray();
+            presetChoice=FittingDropdown(bar,"Load preset",outfits.Select(outfit=>outfit.Name).ToArray(),-1,
+                labelWidth+nameWidth+4,4,actionWidth,32,false,index=>LoadFittingPreset(outfits[index]));
             fittingSave=ActionButton(bar,"Save outfit",w-actionWidth-4,4,actionWidth,32,SaveFitting,true);
         }
 
@@ -35,7 +35,9 @@ namespace OutfitPresets
             editingPreset=preset;
             fittingTop=Clothing.Choices(overall,true).Exists(s=>s.Id.ToString()==preset.Top) ? preset.Top : null;
             fittingBottom=Clothing.Choices(overall,false).Exists(s=>s.Id.ToString()==preset.Bottom) ? preset.Bottom : null;
-            outfitName.text=preset.Name;
+            outfitName.SetTextWithoutNotify(preset.Name);
+            for(int i=0;i<controller.Outfits.Count;i++)
+                if(controller.Outfits[i].Name==preset.Name) { presetChoice.UpdateValue(i,false); break; }
             fittingSave.name="Save changes";
             var command=fittingSave.GetComponent<DefaultUIButton>();
             if(command) command.SetRawText("Save changes",16);
@@ -44,44 +46,6 @@ namespace OutfitPresets
             RenderFitting();
             if(fittingTop==null || fittingBottom==null)
                 fittingStatus.text="This preset contains unavailable clothing. Choose a replacement before saving.";
-        }
-
-        void OpenFittingList(RectTransform anchor,string title,int count,Func<int,string> name,Action<int> choose,string selected)
-        {
-            CloseFittingChoices();
-            choiceLayer=Box(fittingRoom,"Dismiss "+title,0,0,0,0);
-            Stretch(choiceLayer);
-            Paint(choiceLayer,Color.clear);
-            choiceLayer.gameObject.AddComponent<Button>().onClick.AddListener(CloseFittingChoices);
-            var bounds=choiceLayer.rect;
-            var corner=choiceLayer.InverseTransformPoint(anchor.TransformPoint(new Vector3(anchor.rect.xMax,anchor.rect.yMin)));
-            float width=Mathf.Min(bounds.width-12,Mathf.Max(232,anchor.rect.width));
-            float x=Mathf.Clamp(corner.x-bounds.xMin-width,6,bounds.width-width-6);
-            float y=bounds.yMax-corner.y+3;
-            const int step=32;
-            float height=Mathf.Min(Mathf.Clamp(count,1,8)*step+6,Mathf.Max(1,bounds.height-y-6));
-            var list=Box(choiceLayer,title+" choices",x,y,width,height);
-            Paint(list,new Color32(24,26,25,255));
-            list.gameObject.AddComponent<RectMask2D>();
-            var scroll=list.gameObject.AddComponent<ScrollRect>();
-            scroll.viewport=list;
-            scroll.horizontal=false;
-            scroll.scrollSensitivity=step;
-            scroll.movementType=ScrollRect.MovementType.Clamped;
-            var content=Box(list,"Choices",0,0,width,Mathf.Max(height,count*step+6));
-            scroll.content=content;
-            if(count==0) Label(content,"No saved outfits",8,3,width-16,step,14,Ink);
-            for(int i=0;i<count;i++)
-            {
-                int index=i;
-                string caption=name(i);
-                var row=ActionButton(content,caption,3,3+i*step,width-6,step-1,()=>{
-                    CloseFittingChoices();
-                    choose(index);
-                });
-                if(caption==selected)
-                    Paint(Box(row,"Selected",0,0,3,step-1),Accent).raycastTarget=false;
-            }
         }
 
         void AddCardActions(RectTransform row,Outfit outfit)
@@ -99,36 +63,26 @@ namespace OutfitPresets
 
         void CancelDelete()
         {
-            Discard(deletePrompt);
+            var dialog=deletePrompt;
             deletePrompt=null;
+            dialog?.Close();
         }
 
         void ConfirmDelete(Outfit outfit)
         {
-            CancelDelete();
-            deletePrompt=Box(blocker,"Confirm deletion",0,0,0,0);
-            Stretch(deletePrompt);
-            Paint(deletePrompt,new Color32(0,0,0,125));
-            deletePrompt.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
-            const float height=142;
-            float width=Mathf.Min(360,deletePrompt.rect.width-16);
-            var panel=Box(deletePrompt,"Delete preset",0,0,width,height);
-            panel.anchorMin=panel.anchorMax=panel.pivot=new Vector2(.5f,.5f);
-            Skin(panel,null,new Color32(26,28,27,255));
-            var header=Box(panel,"Header",0,0,width,30);
-            Paint(header,new Color32(54,56,53,255));
-            Label(header,"DELETE PRESET",10,0,width-20,30,15,Ink);
-            var question=Label(panel,"Delete â€œ"+outfit.Name+"â€?",12,33,width-24,57,17,Ink);
-            question.enableWordWrapping=true;
-            float half=(width-30)*.5f;
-            ActionButton(panel,"Cancel",12,98,half,32,CancelDelete,true);
-            ActionButton(panel,"Delete",18+half,98,half,32,()=>{
+            var context=ItemUiContext.Instance;
+            if(deletePrompt!=null || !context || context.MessageWindowActive) return;
+            // The native prompt supports TMP markup; display user-entered names literally.
+            string name=outfit.Name.Replace("<","<\u200B");
+            var dialog=context.ShowMessageWindow("Delete “"+name+"”?",()=>{
+                deletePrompt=null;
                 var error=controller.Delete(outfit);
                 message=error ?? "Outfit deleted.";
-                CancelDelete();
                 RefreshChoices();
                 DrawPopup();
-            },true);
+            },()=>deletePrompt=null,"Delete preset",forceShow:true);
+            deletePrompt=dialog;
+            dialog.OnClose+=()=>{ if(deletePrompt==dialog) deletePrompt=null; };
         }
     }
 }

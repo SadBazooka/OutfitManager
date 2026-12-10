@@ -111,7 +111,7 @@ namespace OutfitPresets
             var token = catalogCancellation.Token;
             catalogRoot = Box(parent, "Clothing catalog", 0, 0, width, height);
             float searchWidth = Mathf.Round((width-20)*.46f);
-            var search = MakeInput(catalogRoot, 8, 4, searchWidth, 32,"Search clothing",true);
+            var search = NativeTextInput(catalogRoot, "Search clothing", 8, 4, searchWidth, 32, search: true);
 
             var entries = new List<CatalogEntry>(tops.Count + bottoms.Count);
             void Add(List<CustomizationSuite> suites, bool upper)
@@ -166,7 +166,7 @@ namespace OutfitPresets
             var upperEntries = new List<CatalogEntry>();
             var lowerEntries = new List<CatalogEntry>();
             var rows = new List<CatalogRow>();
-            var tabs = new RectTransform[3];
+            var tabs = new Tab[3];
             string[] categories = { "All", "Tops", "Bottoms" };
             float cardWidth = (lineWidth - 4*(columns-1))/columns;
             var headerTemplate = nativeView ? Array.Find(nativeView.GetComponentsInChildren<TextMeshProUGUI>(true),
@@ -187,17 +187,27 @@ namespace OutfitPresets
             lowerHeading.text = "Lower body";
             bool loading = false;
             int category = 0;
+            var builds = Array.Find(Resources.FindObjectsOfTypeAll<EquipmentBuildsScreen>(), screen => screen._standardBuildsTab);
+            var tabTemplate = builds ? builds._standardBuildsTab : Array.Find(Resources.FindObjectsOfTypeAll<Tab>(),
+                tab => tab.GetType() == typeof(Tab) && tab.transform.Find("Normal/Text") && tab.transform.Find("Selected/Text"));
+            if (!tabTemplate) throw new InvalidOperationException("The game's category tabs are unavailable.");
             for (int i = 0; i < categories.Length; i++)
             {
-                int tab = i;
+                int index = i;
                 float w = (width-searchWidth-30)/3;
-                var button = MakeButton(catalogRoot, categories[i], 14+searchWidth+i*(w+4), 4, w, 32, () => {
-                    if (category == tab) return;
-                    category = tab;
+                var tab = tabs[i] = Instantiate(tabTemplate, catalogRoot, false);
+                tab.name = categories[i];
+                tab.Init(null);
+                if (tab.LocalizedText) tab.LocalizedText.enabled = false;
+                foreach (var label in tab.GetComponentsInChildren<TMP_Text>(true)) label.text = categories[i];
+                Place((RectTransform)tab.transform, 14+searchWidth+i*(w+4), 4, w, 32);
+                tab.SetInteractable(true);
+                tab.OnSelectionChanged += (_, selected) => {
+                    if (!selected || category == index) return;
+                    category = index;
                     Filter();
-                });
-                tabs[i] = Box(button, "Active filter", 0, 30, w, 2);
-                Paint(tabs[i], Accent).raycastTarget = false;
+                };
+                tab.gameObject.SetActive(true);
             }
 
             int pool = Mathf.Min(Mathf.Max(tops.Count,bottoms.Count)*columns, (Mathf.CeilToInt(clip.rect.height / pitch) + 1)*columns);
@@ -414,7 +424,7 @@ namespace OutfitPresets
                         filtered.Add(i < upperEntries.Count ? upperEntries[i] : null);
                         filtered.Add(i < lowerEntries.Count ? lowerEntries[i] : null);
                     }
-                for (int i = 0; i < tabs.Length; i++) tabs[i].gameObject.SetActive(category == i);
+                for (int i = 0; i < tabs.Length; i++) tabs[i].UpdateVisual(category == i, false);
                 scroll.StopMovement();
                 content.sizeDelta = new Vector2(lineWidth, Mathf.Max(clip.rect.height, ((filtered.Count+columns-1)/columns)*pitch));
                 content.anchoredPosition = Vector2.zero;

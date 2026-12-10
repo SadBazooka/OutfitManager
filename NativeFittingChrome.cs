@@ -1,5 +1,8 @@
+using System;
 using System.Linq;
 using EFT.UI;
+using EFT.UI.WeaponModding;
+using HarmonyLib;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,24 +11,140 @@ namespace OutfitPresets
 {
     internal sealed partial class OutfitPicker
     {
+        static readonly AccessTools.FieldRef<DropDownBox, RectTransform> DropdownOverlay =
+            AccessTools.FieldRefAccess<DropDownBox, RectTransform>("_overlayLayer");
+        static readonly AccessTools.FieldRef<BaseDropDownBox, Vector2> ClosedPanelPosition =
+            AccessTools.FieldRefAccess<BaseDropDownBox, Vector2>("_openPanelPosition");
+        DropDownBox backgroundChoice, poseChoice, presetChoice;
+        Toggle fittingGearToggle;
+
         RectTransform NativeHeading(RectTransform parent, string caption, float x, float y, float w, float h)
         {
             var template = Resources.FindObjectsOfTypeAll<TacticalClothingView>()
-                .Select(view => view.transform.Find("TacticalClothingView/Header")).FirstOrDefault(header => header);
-            if (!template)
-                return Label(parent, caption, x, y, w, h, 22, Ink).rectTransform;
-
+                .Select(view => view._sideTitle).First(side => side).transform.parent;
             var heading = (RectTransform)Instantiate(template, parent, false);
             heading.name = caption;
             Place(heading, x, y, w, h);
-            var title = heading.Find("Title");
-            title.GetComponent<LocalizedText>().enabled = false;
-            title.GetComponent<TMP_Text>().text = caption;
-            heading.Find("Side").gameObject.SetActive(false);
-            foreach (var graphic in heading.GetComponentsInChildren<Graphic>(true))
-                graphic.raycastTarget = false;
+            SetNativeCaption(heading.Find("Title").GetComponent<TMP_Text>(),caption);
+            heading.Find("Side").GetComponent<TMP_Text>().text = fittingProfile.Info.Side.ToString().ToUpperInvariant();
+            var side = (RectTransform)heading.Find("Side");
+            Place(side,w-184,0,62,h);
+            Flexible(side,w,h,right:true);
+            foreach (var graphic in heading.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget=false;
             heading.gameObject.SetActive(true);
             return heading;
+        }
+
+        static void SetNativeCaption(TMP_Text label,string caption)
+        {
+            var localized = label.GetComponent<LocalizedText>();
+            if(localized) localized.enabled=false;
+            label.richText=false;
+            label.text=caption;
+        }
+
+        DefaultUIButton FittingCommand(DefaultUIButton template,RectTransform parent,string caption,
+            float x,float y,float width,float height,Action action)
+        {
+            var button=Instantiate(template,parent,false);
+            button.name=caption;
+            button.OnClick.RemoveAllListeners();
+            button.OnClick.AddListener(()=>action());
+            // The Overall back button normally reserves a 250px column through its fitter.
+            var fitter=button.GetComponent<ContentSizeFitter>();
+            if(fitter) fitter.horizontalFit=ContentSizeFitter.FitMode.Unconstrained;
+            button.SetRawText(caption,16);
+            Place((RectTransform)button.transform,x,y,width,height);
+            button.gameObject.SetActive(true);
+            return button;
+        }
+
+        Toggle NativeGearToggle(RectTransform parent,float width,bool selected,Action<bool> change)
+        {
+            var template=Resources.FindObjectsOfTypeAll<WeaponModdingScreen>()
+                .Select(screen=>screen._allClassesToggle).First(toggle=>toggle);
+            var toggle=Instantiate(template,parent,false);
+            toggle.name="Show gear";
+            Place((RectTransform)toggle.transform,0,8,width,24);
+            toggle.group=null;
+            toggle.onValueChanged=new Toggle.ToggleEvent();
+            SetNativeCaption(toggle.GetComponentInChildren<TMP_Text>(true),"Show gear");
+            toggle.SetIsOnWithoutNotify(selected);
+            toggle.onValueChanged.AddListener(value=>change(value));
+            toggle.gameObject.SetActive(true);
+            return toggle;
+        }
+
+        // Use the same editable build name and search widgets used by weapon and equipment builds.
+        TMP_InputField NativeTextInput(RectTransform parent,string placeholder,float x,float y,float w,float h,bool search=false)
+        {
+            TMP_InputField template=search
+                ? Resources.FindObjectsOfTypeAll<EquipmentBuildsScreen>().Select(screen=>screen._searchInputField).First(input=>input)
+                : Resources.FindObjectsOfTypeAll<EditBuildScreen>().Select(screen=>screen._buildName).First(input=>input);
+            var field=Instantiate(template,parent,false);
+            field.name=placeholder;
+            Place((RectTransform)field.transform,x,y,w,h);
+            field.characterLimit=search ? (template.characterLimit>0 ? template.characterLimit : 256) : 48;
+            field.SetTextWithoutNotify("");
+            SetNativeCaption((TMP_Text)field.placeholder,placeholder);
+            field.textComponent.richText=false;
+            var loader=field.transform.Find("Loader");
+            if(loader) loader.gameObject.SetActive(false);
+            field.gameObject.SetActive(true);
+            // Personal outfit names can contain characters the weapon-build validator strips.
+            // OutfitStore validates these names when saving; keep the native field's input behavior.
+            if(!search && field is ValidationInputField buildName)
+                field.onValueChanged.RemoveListener(buildName.ValidateEnteredString);
+            return field;
+        }
+
+        DropDownBox FittingDropdown(RectTransform parent,string name,string[] labels,int current,
+            float x,float y,float width,float height,bool above,Action<int> select)
+        {
+            var dropdown=Instantiate(nativePicker,parent,false);
+            dropdown.name=name;
+            Place((RectTransform)dropdown.transform,x,y,width,height);
+            dropdown.gameObject.SetActive(true);
+            var face=dropdown._currentValueText;
+            face.richText=false;
+            face.enableAutoSizing=true;
+            face.fontSizeMax=face.fontSize;
+            face.fontSizeMin=12;
+            face.enableWordWrapping=false;
+            face.overflowMode=TextOverflowModes.Ellipsis;
+            var textRect=face.rectTransform;
+            var arrow=(RectTransform)dropdown._button.transform;
+            textRect.offsetMin=new Vector2(6,textRect.offsetMin.y);
+            textRect.offsetMax=new Vector2(-arrow.rect.width-16,textRect.offsetMax.y);
+            dropdown._elementTemplate.GetComponentInChildren<TMP_Text>(true).richText=false;
+            dropdown.Show(labels);
+            // This modal has its own sorted canvas. EFT reparents its expanded panel into this layer.
+            DropdownOverlay(dropdown)=fittingRoom;
+            var panel=dropdown.OpenPanel;
+            panel.anchorMin=new Vector2(0,above ? 1 : 0);
+            panel.anchorMax=new Vector2(1,above ? 1 : 0);
+            panel.pivot=new Vector2(.5f,above ? 0 : 1);
+            panel.anchoredPosition=new Vector2(0,above ? 1 : -1);
+            ClosedPanelPosition(dropdown)=panel.anchoredPosition;
+            dropdown._maxVisibleHeight=Mathf.Min(240,fittingRoom.rect.height*.45f);
+            dropdown.Interactable=labels.Length>0;
+            dropdown.UpdateValue(Mathf.Max(current,0),false);
+            if(current<0 || labels.Length==0) dropdown.SetLabelText(name);
+            string Caption(int index) => name=="Load preset" || (name=="Pose" && labels[index].Length>10)
+                ? labels[index] : name+" / "+labels[index];
+            if(current>=0 && current<labels.Length) dropdown.SetLabelText(Caption(current));
+            dropdown.AddDisposable(dropdown.OnValueChanged.Subscribe(index=>{
+                dropdown.SetLabelText(Caption(index));
+                select(index);
+            }));
+            return dropdown;
+        }
+
+        bool DismissFittingDropdown()
+        {
+            foreach(var drop in new[]{backgroundChoice,poseChoice,presetChoice})
+                if(drop && drop.CurrentState) { drop.ToggleMenu(false); return true; }
+            return false;
         }
     }
 }

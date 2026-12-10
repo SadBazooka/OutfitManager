@@ -1,10 +1,7 @@
 using System;
-using System.Collections.Generic;
 using EFT;
 using EFT.InputSystem;
-using EFT.InventoryLogic;
 using EFT.UI;
-using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -18,8 +15,8 @@ namespace OutfitPresets
         StudioView studio;
         FittingGear fittingGear;
         Profile fittingProfile;
-        InputField outfitName;
-        TextMeshProUGUI fittingStatus, poseText, loadingPreview;
+        TMP_InputField outfitName;
+        TextMeshProUGUI fittingStatus, loadingPreview;
         string fittingTop, fittingBottom;
         bool showFittingGear;
 
@@ -61,18 +58,14 @@ namespace OutfitPresets
 
                 var header = NativeHeading(fittingRoom,"Fitting room",12,8,w-24,46);
                 Flexible(header,w,h,wide:true);
-                var side = Label(header,fittingProfile.Info.Side.ToString().ToUpperInvariant(),
-                    w-224,0,74,46,18,Ink,TextAnchor.MiddleCenter);
-                Flexible(side.rectTransform,w-24,46,right:true);
-                var back = ActionButton(header,"Back",w-132,6,96,34,ReturnToManager,true);
-                Flexible(back,w-24,46,right:true);
-                RectTransform backgrounds=null;
-                backgrounds=MakeButton(header,"Background ▾",w-379,7,145,32,()=>
-                    OpenFittingList(backgrounds,"Background",FittingBackdrop.Names.Length,i=>FittingBackdrop.Names[i],i=>{
-                        Plugin.Background.Value=FittingBackdrop.Names[i];
+                var back=FittingCommand(overall._backButton,header,"Back",w-132,6,96,34,ReturnToManager);
+                Flexible((RectTransform)back.transform,w-24,46,right:true);
+                backgroundChoice=FittingDropdown(header,"Background",FittingBackdrop.Names,
+                    Array.IndexOf(FittingBackdrop.Names,Plugin.Background.Value),w-430,7,205,32,false,index=>{
+                        Plugin.Background.Value=FittingBackdrop.Names[index];
                         backdrop.Select(Plugin.Background.Value);
-                    },Plugin.Background.Value));
-                Flexible(backgrounds,w-24,46,right:true);
+                    });
+                Flexible((RectTransform)backgroundChoice.transform,w-24,46,right:true);
 
                 var view = Box(fittingRoom,"Character preview",4,58,split-8,h-186);
                 Flexible(view,w,h,tall:true);
@@ -100,34 +93,12 @@ namespace OutfitPresets
                 float tryWidth=controlsWidth-gearWidth-poseWidth-12;
                 var footer = Box(fittingRoom,"Preview controls",(split-controlsWidth)*.5f,h-120,controlsWidth,40);
                 Flexible(footer,w,h,bottom:true);
-                var gearButton = MakeButton(footer,"",0,3,gearWidth,34,()=>{
-                    showFittingGear=!showFittingGear; gearIndicator.SetActive(showFittingGear); RenderFitting();
+                fittingGearToggle=NativeGearToggle(footer,gearWidth,showFittingGear,value=>{
+                    showFittingGear=value;
+                    RenderFitting();
                 });
-                var modding = Array.Find(Resources.FindObjectsOfTypeAll<EFT.UI.WeaponModding.WeaponModdingScreen>(),
-                    screen => screen._allClassesToggle && screen._allClassesToggle.targetGraphic is Image);
-                var nativeCheck = modding ? modding._allClassesToggle : null;
-                var checkbox=Box(gearButton,"Checkbox",7,7,20,20);
-                Skin(checkbox,nativeCheck ? nativeCheck.targetGraphic as Image : nativePicker._background,Panel);
-                checkbox.GetComponent<Image>().raycastTarget=false;
-                var mark=Box(checkbox,"Check",1,1,18,18);
-                if (nativeCheck && nativeCheck.graphic is Image tick)
-                {
-                    Skin(mark,tick,Ink);
-                    mark.GetComponent<Image>().raycastTarget=false;
-                }
-                else
-                {
-                    CheckStroke(mark,1,7,6,-40);
-                    CheckStroke(mark,5,10,12,48);
-                }
-                gearIndicator=mark.gameObject;
-                gearIndicator.SetActive(showFittingGear);
-                Label(gearButton,"Show gear",31,0,gearWidth-35,34,15,Ink);
-                RectTransform poseButton=null;
-                poseButton=MakeButton(footer,"",gearWidth+6,3,poseWidth,34,()=>OpenPoseMenu(poseButton));
-                poseButton.name="Choose pose";
-                poseText=Label(poseButton,"Pose   /   "+studio.PoseName,7,0,poseWidth-26,34,15,Ink);
-                Label(poseButton,"▴",poseWidth-23,0,20,34,14,Accent,TextAnchor.MiddleCenter);
+                poseChoice=FittingDropdown(footer,"Pose",StudioView.PoseNames,studio.PoseIndex,
+                    gearWidth+6,3,poseWidth,34,true,studio.SetPose);
                 RectTransform tryButton=null;
                 tryButton=ActionButton(footer,"Try gear",gearWidth+poseWidth+12,3,tryWidth,34,
                     ()=>OpenEquipmentMenu(tryButton),true);
@@ -149,8 +120,6 @@ namespace OutfitPresets
             }
         }
 
-        GameObject gearIndicator;
-
         RectTransform MenuAbove(RectTransform button,string title,float width,float height)
         {
             CloseFittingChoices();
@@ -167,25 +136,6 @@ namespace OutfitPresets
             var menu=Box(choiceLayer,title,x,y,width,height);
             Paint(menu,new Color32(24,26,25,252));
             return menu;
-        }
-
-        void OpenPoseMenu(RectTransform button)
-        {
-            var names=StudioView.PoseNames;
-            var menu=MenuAbove(button,"Pose menu",Mathf.Max(190,button.rect.width),names.Length*32+6);
-            for(int i=0;i<names.Length;i++)
-            {
-                int index=i;
-                var row=ActionButton(menu,names[i],3,3+i*32,menu.rect.width-6,31,()=>{
-                    CloseFittingChoices();
-                    studio.SetPose(index);
-                    poseText.text="Pose   /   "+studio.PoseName;
-                });
-                var label=row.GetComponentInChildren<TMP_Text>();
-                if(label) label.color=Ink;
-                if(i==studio.PoseIndex)
-                    Paint(Box(row,"Selected",0,0,3,31),Accent).raycastTarget=false;
-            }
         }
 
         void RenderFitting()
@@ -208,7 +158,7 @@ namespace OutfitPresets
             DrawPopup();
         }
 
-        void CloseFittingChoices() { Discard(choiceLayer); choiceLayer=null; }
+        void CloseFittingChoices() { CloseNativeGearWindow(); Discard(choiceLayer); choiceLayer=null; }
 
         void ReturnToManager()
         {
@@ -220,11 +170,14 @@ namespace OutfitPresets
         {
             CloseFittingChoices();
             ClearCatalog();
-            gearIndicator=null;
+            foreach(var drop in new[]{backgroundChoice,poseChoice,presetChoice})
+                if(drop) drop.Close();
+            backgroundChoice=poseChoice=presetChoice=null;
+            fittingGearToggle=null;
             Discard(fittingRoom);
             fittingRoom=null;
             studio=null;
-            fittingStatus=poseText=loadingPreview=null;
+            fittingStatus=loadingPreview=null;
             outfitName=null;
             editingPreset=null;
             fittingSave=null;
@@ -242,14 +195,14 @@ namespace OutfitPresets
                 if (__0!=ECommand.Escape && __0!=ECommand.ToggleInventory) return true;
                 var picker=__instance.GetComponentInChildren<OutfitPicker>();
                 if(!picker) return true;
-                if(picker.deletePrompt)
+                if(picker.deletePrompt!=null)
                 {
                     if (__0==ECommand.Escape) picker.CancelDelete();
                     __result=InputNode.ETranslateResult.BlockAll;
                     return false;
                 }
                 if(!picker.fittingRoom) return true;
-                if(__0==ECommand.Escape)
+                if(__0==ECommand.Escape && !picker.DismissFittingDropdown())
                 {
                     if(picker.choiceLayer) picker.CloseFittingChoices();
                     else picker.ReturnToManager();

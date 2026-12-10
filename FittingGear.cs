@@ -11,13 +11,14 @@ namespace OutfitPresets
         private sealed class Choices
         {
             internal readonly List<Item> Items = new List<Item> { null };
-            internal readonly List<string> Labels = new List<string> { "None" };
+            readonly HashSet<(MongoID, int)> appearances = new HashSet<(MongoID, int)>();
             internal int Selected;
 
-            internal void Add(Item item, string label)
+            internal void Add(Item item)
             {
-                Items.Add(item);
-                Labels.Add(label);
+                // The native icon key includes the visible attachments and toggled or folded state.
+                if (appearances.Add((item.TemplateId, IconsHash.GetItemHash(item))))
+                    Items.Add(item);
             }
         }
 
@@ -41,24 +42,28 @@ namespace OutfitPresets
                 var worn = slot?.ContainedItem;
                 if (worn != null)
                 {
-                    options.Add(worn, worn.ShortName.Localized() + " (worn)");
+                    options.Add(worn);
                     options.Selected = 1;
                 }
                 if (slot == null)
                     continue;
-                // The inventory icon cache includes visible attachments and toggled or folded state.
-                var seen = new HashSet<(MongoID, int)>();
-                if (worn != null)
-                    seen.Add((worn.TemplateId, IconsHash.GetItemHash(worn)));
                 var candidates = items.Where(item => item != worn && slot.CheckCompatibility(item))
                     .OrderBy(item => item.ShortName.Localized(), StringComparer.CurrentCultureIgnoreCase);
                 foreach (var item in candidates)
-                    if (seen.Add((item.TemplateId, IconsHash.GetItemHash(item))))
-                        options.Add(item, item.ShortName.Localized());
+                    options.Add(item);
             }
         }
 
-        internal IReadOnlyList<string> Labels(EquipmentSlot slot) => choices[slot].Labels;
+        internal IEnumerable<Item> IncludeAvailable(EquipmentSlot slot,IEnumerable<Item> items)
+        {
+            var options=choices[slot];
+            foreach (var item in items)
+                options.Add(item);
+            return Available(slot);
+        }
+
+        internal IEnumerable<Item> Available(EquipmentSlot slot) => choices[slot].Items.Skip(1);
+        internal int IndexOf(EquipmentSlot slot,Item item) => choices[slot].Items.IndexOf(item);
         internal int Selected(EquipmentSlot slot) => choices[slot].Selected;
         internal Item ItemAt(EquipmentSlot slot,int index) => choices[slot].Items[index];
 
