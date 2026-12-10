@@ -9,13 +9,14 @@ namespace OutfitManager
     {
         internal static readonly string[] Names = new[] { "Hideout", "Slate", "Olive" }.Concat(MenuPanorama.Names).ToArray();
         Transform panorama;
+        RectTransform frame, display;
         string selected;
         RawImage menuPicture;
 
         internal static FittingBackdrop Attach(RectTransform room)
         {
             StudioView.AddBackdrop(room);
-            var frame = room.Find("Fitting room backdrop");
+            var frame = (RectTransform)room.Find("Fitting room backdrop");
             var layer = new GameObject("Studio background", typeof(RectTransform));
             var rect = (RectTransform)layer.transform;
             rect.SetParent(frame, false);
@@ -25,12 +26,30 @@ namespace OutfitManager
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var graphic = layer.AddComponent<FittingBackdrop>();
             graphic.raycastTarget = false;
+            graphic.frame = frame;
+            graphic.display = (RectTransform)room.GetComponent<Canvas>().rootCanvas.transform;
+            graphic.FitFrameToDisplay();
             graphic.panorama = frame.Find("Hideout panorama");
             Plugin.BackgroundWidth.SettingChanged += graphic.ScaleChanged;
             Plugin.BackgroundHeight.SettingChanged += graphic.ScaleChanged;
             graphic.ApplyScale();
             graphic.Select(Plugin.Background.Value);
             return graphic;
+        }
+
+        // InventoryScreen can stay 16:9 while the outer UI canvas resizes around it.
+        // Keep the controls in that inventory layout and extend only the painted frame.
+        void LateUpdate() => FitFrameToDisplay();
+
+        void FitFrameToDisplay()
+        {
+            if (!display || !frame) return;
+            var room = (RectTransform)frame.parent;
+            var bounds = display.rect;
+            var min = (Vector2)room.InverseTransformPoint(display.TransformPoint(bounds.min)) - room.rect.min;
+            var max = (Vector2)room.InverseTransformPoint(display.TransformPoint(bounds.max)) - room.rect.max;
+            if ((frame.offsetMin - min).sqrMagnitude > .0001f) frame.offsetMin = min;
+            if ((frame.offsetMax - max).sqrMagnitude > .0001f) frame.offsetMax = max;
         }
 
         internal async void Select(string name)

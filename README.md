@@ -34,9 +34,9 @@ Drag the model to rotate it, right-drag to pan, and scroll to zoom. Under **Pose
 
 Under **Background**, choose **Factory**, **Woods** or **The Lab** for a blurred view of Tarkov's own menu panoramas. The PMC and clothing catalog stay sharp. These options work with or without Menu Overhaul. **Hideout**, **Slate** and **Olive** are also available. The fitting room remembers its own selection.
 
-Factory, Woods and The Lab adapt to the fitting room's aspect ratio. At 3440×1440 you see more of the panorama on either side at the same vertical framing as 16:9. To adjust the background while the room is open, go to **F12 → Outfit Manager → FittingRoom** and move **Background width (%)** or **Background height (%)**. Each slider ranges from 75% to 150%. Set both to 100% to restore automatic framing.
+The fitting room background reaches both screen edges even when Tarkov centers the inventory controls in a narrower area. At 3440×1440, Factory, Woods and The Lab show more of the panorama on either side at the same vertical framing as 16:9. To adjust the background while the room is open, go to **F12 → Outfit Manager → FittingRoom** and move **Background width (%)** or **Background height (%)**. Each slider ranges from 75% to 150%. Set both to 100% to restore automatic framing.
 
-[View Factory in the fitting room at 3440×1440](screenshots/v1.11-factory-ultrawide.jpg)
+[Compare The Lab before and after the ultrawide fix at 3440×1440](screenshots/v1.11.1-lab-ultrawide.jpg)
 
 [Compare the Woods menu panorama with the fitting room blur](screenshots/v1.10-menu-blur.jpg)
 
