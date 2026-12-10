@@ -15,6 +15,7 @@ namespace OutfitPresets
     internal sealed partial class StudioView : MonoBehaviour, IDragHandler, IScrollHandler
     {
         private const float FieldOfView = 30f;
+        private const float ExtraSamplePixels = 2400000f;
 
         private RawImage image;
         private CancellationTokenSource loading;
@@ -217,21 +218,23 @@ namespace OutfitPresets
             var upperRight = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
             float width = Mathf.Max(1f, Vector2.Distance(upperLeft, upperRight));
             float height = viewportHeight = Mathf.Max(1f, Vector2.Distance(lowerLeft, upperLeft));
-            float reduction = Mathf.Min(1f, SystemInfo.maxTextureSize / Mathf.Max(width, height));
-            int w = Mathf.Max(1, Mathf.RoundToInt(width * reduction));
-            int h = Mathf.Max(1, Mathf.RoundToInt(height * reduction));
+            // EFT's deferred clothing shaders do not resolve MSAA coverage. Render more samples
+            // and let the RawImage's bilinear lookup filter both the fabric and the silhouette.
+            float sampleScale = Mathf.Min(2f, Mathf.Sqrt(1f + ExtraSamplePixels / (width * height)));
+            sampleScale = Mathf.Min(sampleScale, SystemInfo.maxTextureSize / Mathf.Max(width, height));
+            int w = Mathf.Max(1, Mathf.RoundToInt(width * sampleScale));
+            int h = Mathf.Max(1, Mathf.RoundToInt(height * sampleScale));
             if (target && target.width == w && target.height == h)
                 return;
 
             ReleaseTexture();
             var descriptor = new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 24)
             {
-                msaaSamples = 2, useMipMap = false, autoGenerateMips = false, useDynamicScale = false
+                msaaSamples = 1, useMipMap = false, autoGenerateMips = false, useDynamicScale = false
             };
-            descriptor.msaaSamples = SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor);
             target = new RenderTexture(descriptor)
             {
-                name = "Outfit Studio preview", hideFlags = HideFlags.HideAndDontSave
+                name = "Outfit Studio preview", hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear
             };
             studioCamera.targetTexture = target;
             studioCamera.aspect = (float)w / h;
@@ -315,7 +318,11 @@ namespace OutfitPresets
             ReleaseModel();
             ReleaseTexture();
             if (studioCamera)
+            {
+                // Destroy runs at frame end. Remove the old lights before another preview renders.
+                studioCamera.gameObject.SetActive(false);
                 Destroy(studioCamera.gameObject);
+            }
             studioCamera = null;
             lightRig = null;
         }

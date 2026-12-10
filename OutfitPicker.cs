@@ -115,6 +115,7 @@ namespace OutfitPresets
 
         void ClosePopup()
         {
+            CancelDelete();
             HideTip();
             Discard(blocker);
             blocker = surface = tip = viewport = null;
@@ -215,6 +216,7 @@ namespace OutfitPresets
                 captionBar.GetComponent<Image>().raycastTarget=false;
                 card.Row = row;
                 card.Caption = Label(row, outfit.Name, 5, 130, 108, 26, 14, Ink, TextAnchor.MiddleCenter).rectTransform;
+                AddCardActions(row,outfit);
                 cards.Add(card);
             }
             ResizeGallery(Plugin.GallerySize.Value);
@@ -401,16 +403,24 @@ namespace OutfitPresets
             }
         }
 
-        InputField MakeInput(RectTransform parent, float x,float y,float width,float height)
+        InputField MakeInput(RectTransform parent, float x,float y,float width,float height, string placeholder = "Outfit name", bool inset = false)
         {
-            var box = Box(parent, "Outfit name", x,y,width,height);
-            Skin(box,nativePicker._background,new Color32(35,36,34,245));
+            var box = Box(parent, placeholder, x,y,width,height);
+            if (inset)
+            {
+                Paint(box,new Color32(15,18,18,245));
+                Paint(Box(box,"Baseline",0,height-1,width,1),new Color32(107,108,96,255)).raycastTarget=false;
+            }
+            else
+            {
+                Skin(box,nativePicker._background,new Color32(35,36,34,245));
+                CopyDecoration(nativePicker.transform,"Border",box);
+            }
             var image = box.GetComponent<Image>();
-            CopyDecoration(nativePicker.transform,"Border",box);
             var input = box.gameObject.AddComponent<InputField>();
             input.targetGraphic = image;
             input.textComponent = InputLabel(box, "", 6, 0, width-12, height, 14, Ink);
-            input.placeholder = InputLabel(box, "Outfit name", 6, 0, width-12, height, 14, Accent);
+            input.placeholder = InputLabel(box, placeholder, 6, 0, width-12, height, 14, Accent);
             input.characterLimit = 48;
             return input;
         }

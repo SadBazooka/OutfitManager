@@ -80,11 +80,13 @@ namespace OutfitPresets
         }
 
         RectTransform catalogRoot;
+        Action refreshCatalog;
         CancellationTokenSource catalogCancellation;
         readonly List<Sprite> catalogOwnedSprites = new List<Sprite>();
 
         void ClearCatalog()
         {
+            refreshCatalog = null;
             catalogCancellation?.Cancel();
             catalogCancellation?.Dispose();
             catalogCancellation = null;
@@ -108,9 +110,8 @@ namespace OutfitPresets
             catalogCancellation = new CancellationTokenSource();
             var token = catalogCancellation.Token;
             catalogRoot = Box(parent, "Clothing catalog", 0, 0, width, height);
-            var search = MakeInput(catalogRoot, 8, 6, width-16, 30);
-            search.name = "Search clothing";
-            ((Text)search.placeholder).text = "Search clothing";
+            float searchWidth = Mathf.Round((width-20)*.46f);
+            var search = MakeInput(catalogRoot, 8, 4, searchWidth, 32,"Search clothing",true);
 
             var entries = new List<CatalogEntry>(tops.Count + bottoms.Count);
             void Add(List<CustomizationSuite> suites, bool upper)
@@ -140,7 +141,7 @@ namespace OutfitPresets
             float lineWidth = width-16 - (barTemplate ? barWidth+4 : 0);
             const float pitch = 104;
             int columns = width >= 590 ? 2 : 1;
-            var clip = Box(catalogRoot, "Garments", 8, 101, lineWidth, Mathf.Max(1, height-107));
+            var clip = Box(catalogRoot, "Garments", 8, 73, lineWidth, Mathf.Max(1, height-79));
             Paint(clip, Color.clear);
             clip.gameObject.AddComponent<RectMask2D>();
             var scroll = clip.gameObject.AddComponent<ScrollRect>();
@@ -155,7 +156,7 @@ namespace OutfitPresets
             {
                 scrollbar = Instantiate(barTemplate,catalogRoot,false);
                 scrollbar.onValueChanged = new Scrollbar.ScrollEvent();
-                Place((RectTransform)scrollbar.transform,width-8-barWidth,101,barWidth,clip.rect.height);
+                Place((RectTransform)scrollbar.transform,width-8-barWidth,73,barWidth,clip.rect.height);
                 scroll.verticalScrollbar = scrollbar;
                 scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             }
@@ -172,11 +173,11 @@ namespace OutfitPresets
                 label => label.name == "Header" && label.transform.parent.name == "UpperBody") : null;
             TextMeshProUGUI Heading(float x)
             {
-                if (!headerTemplate) return Label(catalogRoot,"",x,71,cardWidth-4,27,18,Ink);
+                if (!headerTemplate) return Label(catalogRoot,"",x,42,cardWidth-4,27,18,Ink);
                 var label = Instantiate(headerTemplate,catalogRoot,false);
                 var localizer = label.GetComponent<LocalizedText>();
                 if (localizer) localizer.enabled = false;
-                Place(label.rectTransform,x,71,cardWidth-4,27);
+                Place(label.rectTransform,x,42,cardWidth-4,27);
                 label.raycastTarget = false;
                 label.gameObject.SetActive(true);
                 return label;
@@ -189,13 +190,13 @@ namespace OutfitPresets
             for (int i = 0; i < categories.Length; i++)
             {
                 int tab = i;
-                float w = (width-24)/3;
-                var button = MakeButton(catalogRoot, categories[i], 8+i*(w+4), 42, w, 28, () => {
+                float w = (width-searchWidth-30)/3;
+                var button = MakeButton(catalogRoot, categories[i], 14+searchWidth+i*(w+4), 4, w, 32, () => {
                     if (category == tab) return;
                     category = tab;
                     Filter();
                 });
-                tabs[i] = Box(button, "Active filter", 0, 26, w, 2);
+                tabs[i] = Box(button, "Active filter", 0, 30, w, 2);
                 Paint(tabs[i], Accent).raycastTarget = false;
             }
 
@@ -424,6 +425,7 @@ namespace OutfitPresets
 
             search.onValueChanged.AddListener(_ => Filter());
             scroll.onValueChanged.AddListener(_ => Refresh());
+            refreshCatalog = Refresh;
             Filter();
         }
     }

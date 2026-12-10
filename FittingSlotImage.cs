@@ -17,6 +17,7 @@ namespace OutfitPresets
             image = GetComponent<Image>();
             image.raycastTarget = false;
             image.preserveAspect = true;
+            image.useSpriteMesh = false;
             pending = item;
             icon = null;
             enabled = item != null;

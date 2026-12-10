@@ -11,16 +11,19 @@ using UnityEngine;
 
 namespace OutfitPresets
 {
-    [BepInPlugin("local.spt.outfitpresets", "Outfit Presets", "1.6.0")]
+    [BepInPlugin("local.spt.outfitpresets", "Outfit Presets", "1.7.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Gear;
         internal static ConfigEntry<int> GallerySize;
+        internal static ConfigEntry<string> Background;
         void Awake()
         {
             Log = Logger;
             Gear = Config.Bind("Preview", "ShowGear", false, "Show your equipped gear in outfit previews.");
+            Background = Config.Bind("FittingRoom", "Background", "Hideout",
+                new ConfigDescription("Background used in the fitting room.", new AcceptableValueList<string>(FittingBackdrop.Names)));
             GallerySize = Config.Bind("Gallery", "PreviewSize", 3, new ConfigDescription(
                 "Size of outfit pictures in the gallery.", new AcceptableValueRange<int>(1, 5)));
             new Harmony("local.spt.outfitpresets").PatchAll(typeof(Plugin).Assembly);
@@ -98,9 +101,20 @@ namespace OutfitPresets
             catch (Exception ex) { return Report(ex); }
         }
 
-        internal string SaveCombination(string name, string top, string bottom)
+        internal string SaveCombination(string name, string top, string bottom, Outfit original = null)
         {
-            try { store.Save(name, top, bottom); return null; }
+            try
+            {
+                if (original == null) store.Save(name, top, bottom);
+                else store.Update(original, name, top, bottom);
+                return null;
+            }
+            catch (Exception ex) { return Report(ex); }
+        }
+
+        internal string Delete(Outfit outfit)
+        {
+            try { store.Delete(outfit); return null; }
             catch (Exception ex) { return Report(ex); }
         }
 

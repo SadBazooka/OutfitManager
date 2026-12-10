@@ -31,9 +31,9 @@ namespace OutfitPresets
             var stash = profile.Inventory.Stash;
             if (stash != null)
                 owned = owned.Concat(stash.GetAllItems());
-            var items = owned.ToList();
+            var items = owned.Where(item => item != equipment && item != stash).ToList();
 
-            foreach (var name in new[] { EquipmentSlot.ArmorVest, EquipmentSlot.TacticalVest, EquipmentSlot.Headwear })
+            foreach (var name in InventoryEquipment.AllVisualSlotNames)
             {
                 var slot = equipment.GetSlot(name);
                 var options = new Choices();
@@ -46,17 +46,15 @@ namespace OutfitPresets
                 }
                 if (slot == null)
                     continue;
+                // The inventory icon cache includes visible attachments and toggled or folded state.
+                var seen = new HashSet<(MongoID, int)>();
+                if (worn != null)
+                    seen.Add((worn.TemplateId, IconsHash.GetItemHash(worn)));
                 var candidates = items.Where(item => item != worn && slot.CheckCompatibility(item))
                     .OrderBy(item => item.ShortName.Localized(), StringComparer.CurrentCultureIgnoreCase);
-                foreach (var group in candidates.GroupBy(item => item.ShortName.Localized()))
-                {
-                    int copy = 0;
-                    foreach (var item in group)
-                    {
-                        copy++;
-                        options.Add(item, group.Count() > 1 ? group.Key + " #" + copy : group.Key);
-                    }
-                }
+                foreach (var item in candidates)
+                    if (seen.Add((item.TemplateId, IconsHash.GetItemHash(item))))
+                        options.Add(item, item.ShortName.Localized());
             }
         }
 

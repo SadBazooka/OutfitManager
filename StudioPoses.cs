@@ -9,8 +9,9 @@ namespace OutfitPresets
     internal sealed partial class StudioView
     {
         private const int ArmedPose = 3;
-        internal static readonly string[] PoseNames = { "Idle", "Lookout", "Alert", "Weapon in hands" };
-        private static readonly string[] PoseStates = { "GUI.GUI_IDLE", "GUI.LookOut", "GUI.LookOut_Alert" };
+        internal static readonly string[] PoseNames = { "Idle", "Lookout", "Alert", "Weapon in hands", "Glance around", "Check hand" };
+        private static readonly string[] PoseStates =
+            { "GUI.GUI_IDLE", "GUI.LookOut", "GUI.LookOut_Alert", null, "GUI.LookOut_Subtle", "GUI.WeaponCheck_Melee" };
 
         internal int PoseIndex { get; private set; }
         internal string PoseName => PoseNames[PoseIndex];
@@ -80,7 +81,7 @@ namespace OutfitPresets
         private void Update()
         {
             if (PoseIndex == 0 || PoseIndex == ArmedPose || model == null || !poseAnimator) return;
-            // Both lookout clips are one-shots in the PMC controller and transition back to idle.
+            // EFT's unarmed menu actions return to idle after a single playthrough.
             var state = poseAnimator.GetCurrentAnimatorStateInfo(poseLayer);
             if (!poseAnimator.IsInTransition(poseLayer) && (state.fullPathHash != poseState ||
                 (!state.loop && state.normalizedTime >= 1f)))

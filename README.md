@@ -14,6 +14,8 @@ Choose a top and pants, open **Outfit Manager**, click **Save current outfit**, 
 
 Use the gallery to compare outfits. Drag the title bar to move the manager, drag the corner to resize it, or adjust thumbnail size with the slider. The gear checkbox shows or hides equipped items in previews.
 
+Click a picture to equip the outfit. **Edit** in its upper-right corner opens that preset in the fitting room. **Delete** in its upper-left corner asks for confirmation before removing it.
+
 ![Overall screen controls](screenshots/v1.3-rows.png)
 
 ![Outfit Manager](screenshots/v1.3-manager.png)
@@ -24,20 +26,26 @@ Hover over a top or bottom in the standard clothing dropdowns to see it with the
 
 In **Outfit Manager**, select **Create new outfit** to open the full-screen fitting room. Browse the **Clothing** catalog or search for a piece by name. Select a card to try it on. The upper- and lower-body lists come from your PMC's clothing selectors, including available pieces registered by clothing mods.
 
-Drag the model to turn it in the direction of the pointer, right-drag to pan, and scroll to zoom. **Pose** opens a menu above the button. Pick **Idle** for empty hands or **Weapon in hands** to preview an equipped firearm. Open **Try gear** to try on armor, a rig, or headwear. **Show gear** controls the worn equipment independently of the pose.
+Drag the model to turn it in the direction of the pointer, right-drag to pan, and scroll to zoom. **Pose** offers Idle, Lookout, Alert, Weapon in hands, Glance around and Check hand. **Background** switches between the hideout panorama and two studio backdrops, Slate and Olive. The fitting room remembers your choice.
 
-Enter a name above the catalog and select **Save outfit** to add the top and pants to the gallery. Gear and pose apply only during the fitting session. **Back** returns to the gallery and discards the fitting session.
+Open **Try gear** and pick an equipment slot to browse your worn and stashed gear. Drag the window by its title bar, search by name, and click an item to try it on. Visually identical copies share a tile. **Show gear** controls the worn equipment independently of the pose.
 
-![Fitting room with the WTT MC Black shirt and USEC Rangemaster pants in the test scene](screenshots/v1.6-pose-menu.png)
+Enter a name above the catalog and select **Save outfit** to create a preset. To change an existing one, select **Load preset**, choose its name, and use **Save changes** when ready. **Back** discards unsaved changes. Only the name, top and pants are stored in the preset.
+
+![Editing a saved outfit with the Slate background](screenshots/v1.7-editor.png)
+
+![Trying on headwear from the gear picker](screenshots/v1.7-gear.png)
 
 [View the armed pose with Show gear off](screenshots/v1.6-armed-pose.png)
+
+[Compare the fitting room's previous and updated antialiasing](screenshots/v1.7-antialiasing.png)
 
 ## Presets and settings
 
 Both paths are relative to the SPT folder containing `EscapeFromTarkov.exe`.
 
 - **Saved outfits** — `BepInEx/config/OutfitPresets/<profile-id>.json`. The mod creates a file for each PMC when you save that PMC's first outfit. Back up this folder to keep your named presets.
-- **Preview settings** — `BepInEx/config/local.spt.outfitpresets.cfg`. In `[Preview]`, `ShowGear` controls whether equipped gear appears in previews (default `false`). In `[Gallery]`, `PreviewSize` sets thumbnail size from 1 to 5 (default 3).
+- **Preview settings** — `BepInEx/config/local.spt.outfitpresets.cfg`. In `[Preview]`, `ShowGear` controls whether equipped gear appears in previews (default `false`). In `[Gallery]`, `PreviewSize` sets thumbnail size from 1 to 5 (default 3). In `[FittingRoom]`, `Background` stores your selected backdrop (default `Hideout`).
 
 ## VirusTotal
 

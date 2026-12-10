@@ -36,19 +36,45 @@ namespace OutfitPresets
             return rows;
         }
 
-        public void Save(string name, string top, string bottom)
+        public void Save(string name, string top, string bottom) =>
+            Change(rows => rows.Add(Validated(rows, name, top, bottom)));
+
+        public void Update(Outfit original, string name, string top, string bottom)
+        {
+            Change(rows =>
+            {
+                int index = FindOriginal(rows, original);
+                rows[index] = Validated(rows, name, top, bottom, rows[index]);
+            });
+        }
+
+        public void Delete(Outfit original) => Change(rows => rows.RemoveAt(FindOriginal(rows, original)));
+
+        static int FindOriginal(List<Outfit> rows, Outfit original)
+        {
+            int index = rows.FindIndex(o => o.Name == original.Name && o.Top == original.Top && o.Bottom == original.Bottom);
+            if (index < 0) throw new InvalidOperationException("This outfit has changed or was deleted. Reopen Overall to refresh it.");
+            return index;
+        }
+
+        static Outfit Validated(List<Outfit> rows, string name, string top, string bottom, Outfit except = null)
         {
             name = name?.Trim();
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("Enter an outfit name.");
             if (string.IsNullOrEmpty(top) || string.IsNullOrEmpty(bottom))
                 throw new InvalidOperationException("Select a top and bottom first.");
+            if (rows.Any(o => o != except && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("That name is in use. Choose another name.");
+            return new Outfit { Name = name, Top = top, Bottom = bottom };
+        }
+
+        void Change(Action<List<Outfit>> edit)
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             using (File.Open(path + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
             {
                 var rows = Read();
-                if (rows.Any(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)))
-                    throw new ArgumentException("That name is in use. Choose another name.");
-                rows.Add(new Outfit { Name = name, Top = top, Bottom = bottom });
+                edit(rows);
                 string temp = path + ".tmp";
                 File.WriteAllText(temp, JsonConvert.SerializeObject(rows, Formatting.Indented));
                 if (File.Exists(path)) File.Replace(temp, path, null);
