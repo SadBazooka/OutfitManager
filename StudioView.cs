@@ -12,11 +12,9 @@ using UnityEngine.UI;
 namespace OutfitPresets
 {
     [RequireComponent(typeof(RawImage))]
-    internal sealed class StudioView : MonoBehaviour, IDragHandler, IScrollHandler
+    internal sealed partial class StudioView : MonoBehaviour, IDragHandler, IScrollHandler
     {
         private const float FieldOfView = 30f;
-        private static readonly string[] PoseStates = { "GUI.GUI_IDLE", "GUI.LookOut", "GUI.LookOut_Alert" };
-        private static readonly string[] PoseNames = { "Idle", "Lookout", "Alert" };
 
         private RawImage image;
         private CancellationTokenSource loading;
@@ -28,12 +26,11 @@ namespace OutfitPresets
         private readonly Vector3[] corners = new Vector3[4];
         private LODGroup[] detailGroups = Array.Empty<LODGroup>();
         private Vector3 center, front, pan;
-        private float frameHeight, visibleHeight, viewportHeight;
+        private float centerHeight, frameHeight, visibleHeight, viewportHeight;
         private float yaw, pitch, zoom = 1f;
-        private int pose;
 
         internal Action<string> Status { get; set; }
-        internal string PoseName => PoseNames[pose];
+        internal bool IsLoading => loading != null;
 
         internal static void AddBackdrop(RectTransform room)
         {
@@ -72,7 +69,7 @@ namespace OutfitPresets
 
         internal void Show(Profile profile, string top, string bottom, InventoryEquipment equipment)
         {
-            Clear();
+            loading?.Cancel();
             if (!isActiveAndEnabled)
                 return;
             loading = new CancellationTokenSource();
@@ -84,7 +81,9 @@ namespace OutfitPresets
         {
             var next = new PlayerModelLoader();
             var scene = new GameObject("Outfit Studio") { hideFlags = HideFlags.HideAndDontSave };
-            scene.transform.position = new Vector3(8200f, 8000f, -8000f);
+            // Keep skinning and camera matrices precise, away from the native preview at the origin.
+            // The second position keeps an incoming model outside the current camera's frustum.
+            scene.transform.position = new Vector3(stage && stage.transform.position.x == 0f ? 32f : 0f, -64f, 0f);
             bool sceneOwnedByView = false;
             try
             {
@@ -95,20 +94,25 @@ namespace OutfitPresets
                     solver.GetSuite(new MongoID(top)).SetClothingsToProfile(clothes);
                 if (!string.IsNullOrEmpty(bottom))
                     solver.GetSuite(new MongoID(bottom)).SetClothingsToProfile(clothes);
+                bool armed = PoseIndex == ArmedPose && AddPreviewWeapon(visual, equipment);
                 var dressed = new PlayerVisualRepresentation(visual.Info, clothes, equipment);
                 var layer = LayersMaskController.WeaponPreview;
                 await next.Load(dressed, null, 0f, ThirdPersonCustomizationFilter.Default, null,
-                    request.Token, Vector3.zero, scene.transform, layer, false, null, false);
+                    request.Token, Vector3.zero, scene.transform, layer, armed, null, false);
                 request.Token.ThrowIfCancellationRequested();
                 var body = next.PlayerBody;
                 if (!body || !next.ModelPlayerPoser)
                     throw new InvalidOperationException("The game could not load the PMC model.");
 
+                var poseTime = CapturePoseTime();
+                ReleaseModel();
                 model = next;
                 stage = scene;
                 sceneOwnedByView = true;
                 CreateCamera(body, layer);
-                ApplyPose();
+                ApplyPoseAt(poseTime);
+                if (PoseIndex == ArmedPose && !armed)
+                    Status?.Invoke("Equip a firearm on your PMC to see this pose.");
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested) { }
             catch (Exception error)
@@ -140,15 +144,25 @@ namespace OutfitPresets
             var height = head != null ? head.position.y - stage.transform.position.y : 1.7f;
             if (!(height > 1f && height < 2.3f))
                 height = 1.7f;
-            center = stage.transform.position + Vector3.up * Mathf.Max(0.96f, height * 0.54f);
-            frameHeight = Mathf.Max(1.13f, height * 0.62f);
+            if (!studioCamera)
+            {
+                centerHeight = Mathf.Max(0.90f, height * 0.52f);
+                frameHeight = Mathf.Max(1.065f, height * 0.585f);
+            }
+            center = stage.transform.position + Vector3.up * centerHeight;
             detailGroups = body.GetComponentsInChildren<LODGroup>(true);
             foreach (var group in detailGroups)
                 group.ForceLOD(0);
             front = Vector3.ProjectOnPlane(body.transform.forward, Vector3.up).normalized;
             if (front.sqrMagnitude < 0.5f)
                 front = Vector3.back;
-            studioCamera = AddChild<Camera>(stage.transform, "Studio camera");
+            if (studioCamera)
+            {
+                MoveCamera();
+                return;
+            }
+
+            studioCamera = new GameObject("Studio camera") { hideFlags = HideFlags.HideAndDontSave }.AddComponent<Camera>();
             studioCamera.enabled = false;
             studioCamera.clearFlags = CameraClearFlags.SolidColor;
             studioCamera.backgroundColor = Color.clear;
@@ -162,7 +176,7 @@ namespace OutfitPresets
 
             // Move the softbox lights with the camera so the back of an outfit is also visible.
             lightRig = new GameObject("Studio light rig").transform;
-            lightRig.SetParent(stage.transform, false);
+            lightRig.SetParent(studioCamera.transform, false);
             AddLight(new Vector3(-1.4f, 1.2f, -2.2f), layer, 3.4f);
             AddLight(new Vector3(1.6f, 0.6f, -1.8f), layer, 1.7f);
             Resize();
@@ -246,7 +260,7 @@ namespace OutfitPresets
                 return;
             if (e.button == PointerEventData.InputButton.Left)
             {
-                yaw = Mathf.Repeat(yaw - e.delta.x * 0.4f, 360f);
+                yaw = Mathf.Repeat(yaw + e.delta.x * 0.4f, 360f);
                 pitch = Mathf.Clamp(pitch + e.delta.y * 0.3f, -70f, 70f);
             }
             else
@@ -267,31 +281,6 @@ namespace OutfitPresets
             e.Use();
         }
 
-        internal void NextPose()
-        {
-            pose = (pose + 1) % PoseStates.Length;
-            if (model != null)
-                ApplyPose();
-        }
-
-        private void ApplyPose()
-        {
-            var animator = model.ModelPlayerPoser.GetComponent<Animator>();
-            int layer = animator.GetLayerIndex("GUI");
-            int state = Animator.StringToHash(PoseStates[pose]);
-            if (layer < 0 || !animator.HasState(layer, state))
-            {
-                Status?.Invoke("This PMC animator does not contain the " + PoseName + " pose.");
-                return;
-            }
-            animator.SetLayerWeight(layer, 1f);
-            animator.speed = 1f;
-            animator.Play(state, layer, pose == 0 ? 0f : 0.5f);
-            animator.Update(0f);
-            if (pose != 0)
-                animator.speed = 0f;
-        }
-
         private void ReleaseTexture()
         {
             if (!target)
@@ -299,25 +288,34 @@ namespace OutfitPresets
             studioCamera.targetTexture = null;
             image.texture = null;
             image.color = Color.clear;
+            if (RenderTexture.active == target)
+                RenderTexture.active = null;
             target.Release();
             Destroy(target);
             target = null;
         }
 
-        private void ReleaseScene()
+        private void ReleaseModel()
         {
-            if (stage)
-                stage.SetActive(false);
-            ReleaseTexture();
             // Equipment renderers may return to the game's asset pool.
             foreach (var group in detailGroups)
                 if (group) group.ForceLOD(-1);
             detailGroups = Array.Empty<LODGroup>();
+            if (stage)
+                stage.SetActive(false);
             model?.Clear();
             model = null;
             if (stage)
                 Destroy(stage);
             stage = null;
+        }
+
+        private void ReleaseScene()
+        {
+            ReleaseModel();
+            ReleaseTexture();
+            if (studioCamera)
+                Destroy(studioCamera.gameObject);
             studioCamera = null;
             lightRig = null;
         }

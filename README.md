@@ -24,11 +24,13 @@ Hover over a top or bottom in the standard clothing dropdowns to see it with the
 
 In **Outfit Manager**, select **Create new outfit** to open the full-screen fitting room. Browse the **Clothing** catalog or search for a piece by name. Select a card to try it on. The upper- and lower-body lists come from your PMC's clothing selectors, including available pieces registered by clothing mods.
 
-Drag the model view to rotate, right-drag to pan, and scroll to zoom. Use **Pose** to change stance. Open **Equipment** to try on armor, a rig, or headwear from your equipment and stash. Switch **Show gear** off to see the clothing alone.
+Drag the model to turn it in the direction of the pointer, right-drag to pan, and scroll to zoom. **Pose** opens a menu above the button. Pick **Idle** for empty hands or **Weapon in hands** to preview an equipped firearm. Open **Try gear** to try on armor, a rig, or headwear. **Show gear** controls the worn equipment independently of the pose.
 
-Enter a name and select **Save outfit** to add the top and pants to the gallery. Gear and pose apply only during the fitting session. **Back** returns to the gallery and discards the fitting session.
+Enter a name above the catalog and select **Save outfit** to add the top and pants to the gallery. Gear and pose apply only during the fitting session. **Back** returns to the gallery and discards the fitting session.
 
-![Fitting room with the WTT MC Black shirt and USEC Rangemaster pants in the test scene](screenshots/v1.5-fitting-room.png)
+![Fitting room with the WTT MC Black shirt and USEC Rangemaster pants in the test scene](screenshots/v1.6-pose-menu.png)
+
+[View the armed pose with Show gear off](screenshots/v1.6-armed-pose.png)
 
 ## Presets and settings
 

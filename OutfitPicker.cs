@@ -75,7 +75,7 @@ namespace OutfitPresets
         {
             if (fittingRoom)
             {
-                if (loadingPreview && loadingPreview.enabled && studio.GetComponent<RawImage>().texture)
+                if (loadingPreview && loadingPreview.enabled && !studio.IsLoading)
                     loadingPreview.enabled = false;
                 return;
             }
