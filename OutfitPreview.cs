@@ -77,7 +77,7 @@ namespace OutfitPresets
                 if (!request.IsCancellationRequested)
                 {
                     failed.Add(key);
-                    Debug.LogWarning("[Outfit Presets] Could not preview " + key + ": " + error);
+                    Plugin.Log.LogWarning("Could not preview " + key + ": " + error);
                 }
             }
             finally
@@ -121,8 +121,8 @@ namespace OutfitPresets
             camera.transform.position = center + front * 3f;
             camera.transform.LookAt(center, Vector3.up);
             var right = camera.transform.right;
-            AddLight(stage, center + front * 2f - right + Vector3.up * 1.4f, layer, 3.4f);
-            AddLight(stage, center + front + right * 1.6f, layer, 1.6f);
+            AddLight(stage, center + front * 2f - right + Vector3.up * 1.4f, layer, 4f);
+            AddLight(stage, center + front + right * 1.6f, layer, 2.1f);
 
             var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             var previous = RenderTexture.active;

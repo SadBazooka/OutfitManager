@@ -1,10 +1,10 @@
-# Outfit Presets
+# Outfit Manager
 
 Save your PMC's top and pants together under a name. Hover over a preset on **Character → Overall** to preview it, then click to equip both pieces.
 
 ## Install on SPT 4.1.6
 
-1. Close the game client and obtain the Outfit Presets installation ZIP for your version. Published packages are on the [Releases page](https://github.com/SadBazooka/SPT-OutfitPresets/releases).
+1. Close the game client and obtain the Outfit Manager installation ZIP for your version. Published packages are on the [Releases page](https://github.com/SadBazooka/SPT-OutfitPresets/releases).
 2. Extract the archive into the SPT folder containing EscapeFromTarkov.exe. The plugin belongs at `BepInEx/plugins/OutfitPresets/OutfitPresets.dll`.
 3. Start the client and open **Character → Overall**.
 
@@ -48,7 +48,7 @@ Enter a name above the catalog and select **Save outfit** to create a preset. To
 
 ## Presets and settings
 
-Both paths are relative to the SPT folder containing `EscapeFromTarkov.exe`.
+Press **F12** and open **Outfit Manager** to adjust preview settings. Both paths below are relative to the SPT folder containing `EscapeFromTarkov.exe`.
 
 - **Saved outfits** — `BepInEx/config/OutfitPresets/<profile-id>.json`. The mod creates a file for each PMC when you save that PMC's first outfit. Back up this folder to keep your named presets.
 - **Preview settings** — `BepInEx/config/local.spt.outfitpresets.cfg`. In `[Preview]`, `ShowGear` controls whether equipped gear appears in previews (default `false`). In `[Gallery]`, `PreviewSize` sets thumbnail size from 1 to 5 (default 3). In `[FittingRoom]`, `Background` stores your selected backdrop (default `Hideout`).

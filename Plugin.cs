@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace OutfitPresets
 {
-    [BepInPlugin("local.spt.outfitpresets", "Outfit Presets", "1.9.1")]
+    [BepInPlugin("local.spt.outfitpresets", "Outfit Manager", "1.9.2")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -27,7 +27,7 @@ namespace OutfitPresets
             GallerySize = Config.Bind("Gallery", "PreviewSize", 3, new ConfigDescription(
                 "Size of outfit pictures in the gallery.", new AcceptableValueRange<int>(1, 5)));
             new Harmony("local.spt.outfitpresets").PatchAll(typeof(Plugin).Assembly);
-            Log.LogInfo("Outfit Presets loaded.");
+            Log.LogInfo($"{Info.Metadata.Name} loaded.");
         }
     }
 

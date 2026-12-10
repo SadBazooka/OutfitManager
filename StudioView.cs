@@ -122,7 +122,7 @@ namespace OutfitPresets
                 {
                     if (model == next)
                         ReleaseScene();
-                    Debug.LogWarning("[Outfit Presets] Studio preview: " + error);
+                    Plugin.Log.LogWarning("Studio preview: " + error);
                     Status?.Invoke("Studio preview unavailable. " + error.Message);
                 }
             }
