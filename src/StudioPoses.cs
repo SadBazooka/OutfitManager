@@ -40,7 +40,7 @@ namespace OutfitManager
             var gun = PlayerModelLoader.GetItemInHands(visual, null) as Weapon;
             if (gun == null) return false;
             if (ReferenceEquals(visual.Equipment, equipment))
-                throw new InvalidOperationException("Studio equipment must be a detached preview.");
+                throw new InvalidOperationException(Strings.Get("Studio equipment must be a detached preview."));
 
             // The loader selects the first occupied firearm slot on its own visual representation.
             foreach (var slot in new[] { EquipmentSlot.FirstPrimaryWeapon, EquipmentSlot.SecondPrimaryWeapon, EquipmentSlot.Holster })
@@ -50,7 +50,7 @@ namespace OutfitManager
                 var destination = equipment.GetSlot(slot);
                 destination.AddWithoutRestrictions(copy);
                 if (destination.ContainedItem != copy)
-                    throw new InvalidOperationException("Could not attach the firearm to the preview.");
+                    throw new InvalidOperationException(Strings.Get("Could not attach the firearm to the preview."));
                 return true;
             }
             return false;
@@ -81,7 +81,7 @@ namespace OutfitManager
             if (poseLayer < 0 || !poseAnimator.HasState(poseLayer, poseState))
             {
                 poseAnimator = null;
-                Status?.Invoke("This PMC animator does not contain the " + PoseName + " pose.");
+                Status?.Invoke(Strings.Format("This PMC animator does not contain the {0} pose.", Strings.Get(PoseName)));
                 return;
             }
             poseAnimator.SetLayerWeight(poseLayer, 1f);
@@ -102,7 +102,7 @@ namespace OutfitManager
             if(weapon==null) return;
             if(!weapon.HasParameter(AnimationControllerParametersTable.TRIGGER_LOOK))
             {
-                Status?.Invoke("This weapon does not support this animation.");
+                Status?.Invoke(Strings.Get("This weapon does not support this animation."));
                 return;
             }
             // ChangeWeapon registers Inspect as its first menu operation.

@@ -19,6 +19,7 @@ namespace OutfitManager
         TextMeshProUGUI fittingStatus, loadingPreview;
         string fittingTop, fittingBottom;
         bool showFittingGear;
+        EventHandler lightingModeChanged;
 
         void OpenFittingRoom()
         {
@@ -34,7 +35,7 @@ namespace OutfitManager
                 var tops = Clothing.Choices(overall, true);
                 var bottoms = Clothing.Choices(overall, false);
                 if (tops.Count == 0 || bottoms.Count == 0)
-                    throw new InvalidOperationException("No clothing is available for this PMC.");
+                    throw new InvalidOperationException(Strings.Get("No clothing is available for this PMC."));
                 // A removed mod can leave a profile wearing a suite absent from its picker.
                 int top = Mathf.Clamp(nativePicker.CurrentIndex, 0, tops.Count - 1);
                 int bottom = Mathf.Clamp(lowerPicker.CurrentIndex, 0, bottoms.Count - 1);
@@ -56,9 +57,9 @@ namespace OutfitManager
                 float w = fittingRoom.rect.width, h = fittingRoom.rect.height;
                 float split = Mathf.Round(w * .46f);
 
-                var header = NativeHeading(fittingRoom,"Fitting room",12,8,w-24,46);
+                var header = NativeHeading(fittingRoom,Strings.Get("Fitting room"),12,8,w-24,46);
                 Flexible(header,w,h,wide:true);
-                var back=FittingCommand(overall._backButton,header,"Back",w-132,6,96,34,ReturnToManager);
+                var back=FittingCommand(overall._backButton,header,Strings.Game("Back", "Back"),w-132,6,96,34,ReturnToManager);
                 Flexible((RectTransform)back.transform,w-24,46,right:true);
                 backgroundChoice=FittingDropdown(header,"Background",FittingBackdrop.Names,
                     Array.IndexOf(FittingBackdrop.Names,Plugin.Background.Value),w-430,7,205,32,false,index=>{
@@ -71,9 +72,9 @@ namespace OutfitManager
                 Flexible(view,w,h,tall:true);
                 studio = view.gameObject.AddComponent<StudioView>();
                 studio.ReloadForPose = RenderFitting;
-                loadingPreview = Label(view,"Loading preview…",0,0,0,0,18,Ink,TextAnchor.MiddleCenter);
+                loadingPreview = Label(view,Strings.Get("Loading preview…"),0,0,0,0,18,Ink,TextAnchor.MiddleCenter);
                 Stretch(loadingPreview.rectTransform);
-                var hints = Label(fittingRoom,"Drag to rotate   •   Right-drag to pan   •   Scroll to zoom",
+                var hints = Label(fittingRoom,Strings.Get("Drag to rotate   •   Right-drag to pan   •   Scroll to zoom"),
                     8,h-77,split-16,28,13,Ink,TextAnchor.MiddleCenter);
                 Flexible(hints.rectTransform,w,h,bottom:true);
 
@@ -93,14 +94,31 @@ namespace OutfitManager
                 float tryWidth=controlsWidth-gearWidth-poseWidth-12;
                 var footer = Box(fittingRoom,"Preview controls",(split-controlsWidth)*.5f,h-120,controlsWidth,40);
                 Flexible(footer,w,h,bottom:true);
-                fittingGearToggle=NativeGearToggle(footer,gearWidth,showFittingGear,value=>{
+                var angle = Box(footer,"Light direction",0,-66,controlsWidth,30);
+                Label(angle,Strings.Get("Light angle (°)"),0,0,controlsWidth*.57f,28,14,Ink,TextAnchor.MiddleRight);
+                AddNumberSlider(angle,"Light angle",controlsWidth*.57f+8,4,controlsWidth*.43f-60,44,
+                    -180,180,Plugin.StudioLightAngle.Value,value => Plugin.StudioLightAngle.Value=value);
+                var lighting = Box(footer,"Character lighting",0,-34,controlsWidth,30);
+                var lightingToggle=NativeToggle(lighting,controlsWidth*.32f,Plugin.SculptedLighting.Value,
+                    value => Plugin.SculptedLighting.Value=value,"3D lighting");
+                angle.gameObject.SetActive(Plugin.SculptedLighting.Value);
+                lightingModeChanged = (_, __) => {
+                    bool enabled = Plugin.SculptedLighting.Value;
+                    angle.gameObject.SetActive(enabled);
+                    lightingToggle.SetIsOnWithoutNotify(enabled);
+                };
+                Plugin.SculptedLighting.SettingChanged += lightingModeChanged;
+                Label(lighting,Strings.Get("Lighting (%)"),controlsWidth*.32f,0,controlsWidth*.25f,28,14,Ink,TextAnchor.MiddleRight);
+                AddNumberSlider(lighting,"Lighting",controlsWidth*.57f+8,4,controlsWidth*.43f-60,44,
+                    20,400,Plugin.StudioLightPercent.Value,value => Plugin.StudioLightPercent.Value=value);
+                fittingGearToggle=NativeToggle(footer,gearWidth,showFittingGear,value=>{
                     showFittingGear=value;
                     RenderFitting();
                 });
                 poseChoice=FittingDropdown(footer,"Pose",StudioView.PoseNames,studio.PoseIndex,
                     gearWidth+6,3,poseWidth,34,true,studio.SetPose);
                 RectTransform tryButton=null;
-                tryButton=ActionButton(footer,"Try gear",gearWidth+poseWidth+12,3,tryWidth,34,
+                tryButton=ActionButton(footer,Strings.Get("Try gear"),gearWidth+poseWidth+12,3,tryWidth,34,
                     ()=>OpenEquipmentMenu(tryButton),true);
                 fittingStatus=Label(fittingRoom,"",split,h-61,catalogWidth,23,13,Accent);
                 Flexible(fittingStatus.rectTransform,w,h,bottom:true,wide:true);
@@ -150,7 +168,7 @@ namespace OutfitManager
         {
             string error=controller.SaveCombination(outfitName.text,fittingTop,fittingBottom,editingPreset);
             if(error!=null) { fittingStatus.text=error; return; }
-            string result=editingPreset==null ? "Outfit saved." : "Outfit updated.";
+            string result=editingPreset==null ? Strings.Get("Outfit saved.") : Strings.Get("Outfit updated.");
             CloseFittingRoom();
             saving=false;
             message=result;
@@ -168,6 +186,8 @@ namespace OutfitManager
 
         void CloseFittingRoom()
         {
+            Plugin.SculptedLighting.SettingChanged -= lightingModeChanged;
+            lightingModeChanged = null;
             CloseFittingChoices();
             ClearCatalog();
             foreach(var drop in new[]{backgroundChoice,poseChoice,presetChoice})

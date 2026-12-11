@@ -23,10 +23,11 @@ namespace OutfitManager
     {
         internal const string Id = "local.spt.outfitmanager";
         internal const string DisplayName = "Outfit Manager";
-        internal const string Version = "1.11.2";
+        internal const string Version = "1.12.0";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Gear;
-        internal static ConfigEntry<int> GallerySize;
+        internal static ConfigEntry<bool> SculptedLighting;
+        internal static ConfigEntry<int> GallerySize, StudioLightPercent, StudioLightAngle;
         internal static ConfigEntry<string> Background;
         internal static ConfigEntry<int> BackgroundWidth, BackgroundHeight;
         void Awake()
@@ -41,6 +42,12 @@ namespace OutfitManager
                 "Horizontal scale of the fitting room background. 100 fits the current window automatically.", scaleRange));
             BackgroundHeight = Config.Bind("FittingRoom", "Background height (%)", 100, new ConfigDescription(
                 "Vertical scale of the fitting room background. 100 fits the current window automatically.", scaleRange));
+            SculptedLighting = Config.Bind("FittingRoom", "3D lighting", false, "Use a side key light, soft shadows and rim lighting on the fitting room model.");
+            StudioLightAngle = Config.Bind("FittingRoom", "Light angle (degrees)", 0, new ConfigDescription(
+                "Rotate the lights around the PMC relative to the camera. Zero restores the original direction.",
+                new AcceptableValueRange<int>(-180, 180)));
+            StudioLightPercent = Config.Bind("FittingRoom", "Lighting (%)", 100, new ConfigDescription(
+                "Intensity of the lights on the fitting room character.", new AcceptableValueRange<int>(20, 400)));
             GallerySize = Config.Bind("Gallery", "PreviewSize", 3, new ConfigDescription(
                 "Size of outfit pictures in the gallery.", new AcceptableValueRange<int>(1, 5)));
             new Harmony(Id).PatchAll(typeof(Plugin).Assembly);

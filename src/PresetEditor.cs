@@ -22,12 +22,12 @@ namespace OutfitManager
             float actionWidth=Mathf.Min(118,w*.20f);
             float labelWidth=Mathf.Min(90,w*.15f);
             float nameWidth=w-labelWidth-actionWidth*2-16;
-            Label(bar,"Outfit name",9,0,labelWidth-14,40,16,Ink);
-            outfitName=NativeTextInput(bar,"Outfit name",labelWidth,4,nameWidth,32);
+            Label(bar,Strings.Get("Outfit name"),9,0,labelWidth-14,40,16,Ink);
+            outfitName=NativeTextInput(bar,Strings.Get("Outfit name"),labelWidth,4,nameWidth,32);
             var outfits=controller.Outfits.ToArray();
             presetChoice=FittingDropdown(bar,"Load preset",outfits.Select(outfit=>outfit.Name).ToArray(),-1,
                 labelWidth+nameWidth+4,4,actionWidth,32,false,index=>LoadFittingPreset(outfits[index]));
-            fittingSave=ActionButton(bar,"Save outfit",w-actionWidth-4,4,actionWidth,32,SaveFitting,true);
+            fittingSave=ActionButton(bar,Strings.Get("Save outfit"),w-actionWidth-4,4,actionWidth,32,SaveFitting,true);
         }
 
         void LoadFittingPreset(Outfit preset)
@@ -40,12 +40,12 @@ namespace OutfitManager
                 if(controller.Outfits[i].Name==preset.Name) { presetChoice.UpdateValue(i,false); break; }
             fittingSave.name="Save changes";
             var command=fittingSave.GetComponent<DefaultUIButton>();
-            if(command) command.SetRawText("Save changes",16);
-            else fittingSave.GetComponentInChildren<TMP_Text>(true).text="Save changes";
+            if(command) SetCommandCaption(command,Strings.Get("Save changes"));
+            else fittingSave.GetComponentInChildren<TMP_Text>(true).text=Strings.Get("Save changes");
             refreshCatalog?.Invoke();
             RenderFitting();
             if(fittingTop==null || fittingBottom==null)
-                fittingStatus.text="This preset contains unavailable clothing. Choose a replacement before saving.";
+                fittingStatus.text=Strings.Get("This preset contains unavailable clothing. Choose a replacement before saving.");
         }
 
         void AddCardActions(RectTransform row,Outfit outfit)
@@ -77,7 +77,7 @@ namespace OutfitManager
                 colors.pressedColor=new Color32(56,55,49,255);
                 colors.colorMultiplier=1;
                 button.colors=colors;
-                button.gameObject.AddComponent<HoverTooltipArea>().SetMessageText(name+" outfit",true);
+                button.gameObject.AddComponent<HoverTooltipArea>().SetMessageText(name == "Delete" ? Strings.Get("Delete outfit") : Strings.Get("Edit outfit"),true);
                 button.gameObject.SetActive(true);
             }
         }
@@ -95,13 +95,13 @@ namespace OutfitManager
             if(deletePrompt!=null || !context || context.MessageWindowActive) return;
             // The native prompt supports TMP markup; display user-entered names literally.
             string name=outfit.Name.Replace("<","<\u200B");
-            var dialog=context.ShowMessageWindow("Delete \u201c"+name+"\u201d?",()=>{
+            var dialog=context.ShowMessageWindow(Strings.Format("Delete “{0}”?", name),()=>{
                 deletePrompt=null;
                 var error=controller.Delete(outfit);
-                message=error ?? "Outfit deleted.";
+                message=error ?? Strings.Get("Outfit deleted.");
                 RefreshChoices();
                 DrawPopup();
-            },()=>deletePrompt=null,"Delete preset",forceShow:true);
+            },()=>deletePrompt=null,Strings.Get("Delete preset"),forceShow:true);
             deletePrompt=dialog;
             dialog.OnClose+=()=>{ if(deletePrompt==dialog) deletePrompt=null; };
         }

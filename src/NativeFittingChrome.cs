@@ -41,6 +41,21 @@ namespace OutfitManager
             if(localized) localized.enabled=false;
             label.richText=false;
             label.text=caption;
+            FitCaption(label);
+        }
+
+        static void FitCaption(TMP_Text label)
+        {
+            if (!label) return;
+            if (!label.enableAutoSizing) label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = Mathf.Min(10, label.fontSizeMax);
+            label.enableAutoSizing = true;
+        }
+
+        static void SetCommandCaption(DefaultUIButton button, string caption)
+        {
+            button.SetRawText(caption,16);
+            foreach (var label in button.GetComponentsInChildren<TMP_Text>(true)) FitCaption(label);
         }
 
         DefaultUIButton FittingCommand(DefaultUIButton template,RectTransform parent,string caption,
@@ -53,22 +68,22 @@ namespace OutfitManager
             // The Overall back button normally reserves a 250px column through its fitter.
             var fitter=button.GetComponent<ContentSizeFitter>();
             if(fitter) fitter.horizontalFit=ContentSizeFitter.FitMode.Unconstrained;
-            button.SetRawText(caption,16);
+            SetCommandCaption(button,caption);
             Place((RectTransform)button.transform,x,y,width,height);
             button.gameObject.SetActive(true);
             return button;
         }
 
-        Toggle NativeGearToggle(RectTransform parent,float width,bool selected,Action<bool> change)
+        Toggle NativeToggle(RectTransform parent,float width,bool selected,Action<bool> change,string caption="Show gear")
         {
             var template=Resources.FindObjectsOfTypeAll<WeaponModdingScreen>()
                 .Select(screen=>screen._allClassesToggle).First(toggle=>toggle);
             var toggle=Instantiate(template,parent,false);
-            toggle.name="Show gear";
+            toggle.name=caption;
             Place((RectTransform)toggle.transform,0,8,width,24);
             toggle.group=null;
             toggle.onValueChanged=new Toggle.ToggleEvent();
-            SetNativeCaption(toggle.GetComponentInChildren<TMP_Text>(true),"Show gear");
+            SetNativeCaption(toggle.GetComponentInChildren<TMP_Text>(true),Strings.Get(caption));
             toggle.SetIsOnWithoutNotify(selected);
             toggle.onValueChanged.AddListener(value=>change(value));
             toggle.gameObject.SetActive(true);
@@ -85,7 +100,7 @@ namespace OutfitManager
             Place((RectTransform)field.transform,x,y,w,h);
             field.characterLimit=search ? (template.characterLimit>0 ? template.characterLimit : 256) : 48;
             field.SetTextWithoutNotify("");
-            SetNativeCaption((TMP_Text)field.placeholder,search ? placeholder : "Enter name");
+            SetNativeCaption((TMP_Text)field.placeholder,search ? placeholder : Strings.Game("EquipItemWindow/EnterName", "Enter name"));
             field.textComponent.richText=false;
             var loader=field.transform.Find("Loader");
             if(loader) loader.gameObject.SetActive(false);
@@ -133,15 +148,17 @@ namespace OutfitManager
             textRect.offsetMin=new Vector2(6,textRect.offsetMin.y);
             textRect.offsetMax=new Vector2(-arrow.rect.width-16,textRect.offsetMax.y);
             dropdown._elementTemplate.GetComponentInChildren<TMP_Text>(true).richText=false;
+            if (name != "Load preset") labels = labels.Select(OptionCaption).ToArray();
+            var title = Strings.Get(name);
             dropdown.Show(labels);
             // This modal has its own sorted canvas. EFT reparents its expanded panel into this layer.
             DropdownOverlay(dropdown)=fittingRoom;
             PositionDropdown(dropdown,above,Mathf.Min(240,fittingRoom.rect.height*.45f));
             dropdown.Interactable=labels.Length>0;
             dropdown.UpdateValue(Mathf.Max(current,0),false);
-            if(current<0 || labels.Length==0) dropdown.SetLabelText(name);
+            if(current<0 || labels.Length==0) dropdown.SetLabelText(title);
             string Caption(int index) => name=="Load preset" || (name=="Pose" && labels[index].Length>10)
-                ? labels[index] : name+" / "+labels[index];
+                ? labels[index] : title+" / "+labels[index];
             if(current>=0 && current<labels.Length) dropdown.SetLabelText(Caption(current));
             dropdown.AddDisposable(dropdown.OnValueChanged.Subscribe(index=>{
                 dropdown.SetLabelText(Caption(index));
@@ -149,6 +166,15 @@ namespace OutfitManager
             }));
             return dropdown;
         }
+
+        static string OptionCaption(string option) => option switch
+        {
+            "Hideout" => Strings.Game("EWishlistGroup/Hideout", option),
+            "Factory" => Strings.Game("FactoryEnvironmentUiType", option),
+            "Woods" => Strings.Game("WoodEnvironmentUiType", option),
+            "The Lab" => Strings.Game("LaboratoryEnvironmentUiType", option),
+            _ => Strings.Get(option)
+        };
 
         static void PositionDropdown(DropDownBox dropdown,bool above,float maxHeight)
         {

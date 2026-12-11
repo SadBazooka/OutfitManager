@@ -52,7 +52,7 @@ namespace OutfitManager
             }
             else if (preview.Failed(top,bottom,false))
             {
-                Caption.text = "No image";
+                Caption.text = Strings.Get("No image");
                 enabled = false;
             }
         }
@@ -111,7 +111,7 @@ namespace OutfitManager
             var token = catalogCancellation.Token;
             catalogRoot = Box(parent, "Clothing catalog", 0, 0, width, height);
             float searchWidth = Mathf.Round((width-20)*.46f);
-            var search = NativeTextInput(catalogRoot, "Search clothing", 8, 4, searchWidth, 32, search: true);
+            var search = NativeTextInput(catalogRoot, Strings.Get("Search clothing"), 8, 4, searchWidth, 32, search: true);
 
             var entries = new List<CatalogEntry>(tops.Count + bottoms.Count);
             void Add(List<CustomizationSuite> suites, bool upper)
@@ -122,7 +122,7 @@ namespace OutfitManager
                     string description = key.Localized();
                     entries.Add(new CatalogEntry { Suite = suites[i], Upper = upper, Index = i,
                         Name = Clothing.DisplayName(suites[i]), Description = string.IsNullOrWhiteSpace(description) ||
-                            description == key ? (upper ? "Upper body" : "Lower body") : description });
+                            description == key ? (upper ? Strings.Game("Upper body", "Upper body") : Strings.Game("Lower body", "Lower body")) : description });
                 }
             }
             Add(tops, true);
@@ -160,14 +160,14 @@ namespace OutfitManager
                 scroll.verticalScrollbar = scrollbar;
                 scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             }
-            var empty = Label(clip, "No matching clothing", 5, 0, width-26, 55, 15, Accent, TextAnchor.MiddleCenter);
+            var empty = Label(clip, Strings.Get("No matching clothing"), 5, 0, width-26, 55, 15, Accent, TextAnchor.MiddleCenter);
 
             var filtered = new List<CatalogEntry>();
             var upperEntries = new List<CatalogEntry>();
             var lowerEntries = new List<CatalogEntry>();
             var rows = new List<CatalogRow>();
             var tabs = new Tab[3];
-            string[] categories = { "All", "Tops", "Bottoms" };
+            string[] categories = { Strings.Game("All", "All"), Strings.Get("Tops"), Strings.Get("Bottoms") };
             float cardWidth = (lineWidth - 4*(columns-1))/columns;
             var headerTemplate = nativeView ? Array.Find(nativeView.GetComponentsInChildren<TextMeshProUGUI>(true),
                 label => label.name == "Header" && label.transform.parent.name == "UpperBody") : null;
@@ -184,13 +184,13 @@ namespace OutfitManager
             }
             var heading = Heading(10);
             var lowerHeading = Heading(14+cardWidth);
-            lowerHeading.text = "Lower body";
+            lowerHeading.text = Strings.Game("Lower body", "Lower body");
             bool loading = false;
             int category = 0;
             var builds = Array.Find(Resources.FindObjectsOfTypeAll<EquipmentBuildsScreen>(), screen => screen._standardBuildsTab);
             var tabTemplate = builds ? builds._standardBuildsTab : Array.Find(Resources.FindObjectsOfTypeAll<Tab>(),
                 tab => tab.GetType() == typeof(Tab) && tab.transform.Find("Normal/Text") && tab.transform.Find("Selected/Text"));
-            if (!tabTemplate) throw new InvalidOperationException("The game's category tabs are unavailable.");
+            if (!tabTemplate) throw new InvalidOperationException(Strings.Get("The game's category tabs are unavailable."));
             for (int i = 0; i < categories.Length; i++)
             {
                 int index = i;
@@ -199,7 +199,11 @@ namespace OutfitManager
                 tab.name = categories[i];
                 tab.Init(null);
                 if (tab.LocalizedText) tab.LocalizedText.enabled = false;
-                foreach (var label in tab.GetComponentsInChildren<TMP_Text>(true)) label.text = categories[i];
+                foreach (var label in tab.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    label.text = categories[i];
+                    FitCaption(label);
+                }
                 Place((RectTransform)tab.transform, 14+searchWidth+i*(w+4), 4, w, 32);
                 tab.SetInteractable(true);
                 tab.OnSelectionChanged += (_, selected) => {
@@ -245,7 +249,7 @@ namespace OutfitManager
                         var localized = equipped.GetComponent<LocalizedText>();
                         if (localized) localized.enabled = false;
                         var text = equipped.GetComponent<TMP_Text>();
-                        if (text) text.text = "TRYING ON";
+                        if (text) text.text = Strings.Get("TRYING ON");
                     }
                     if (card._internalObtainIcon) card._internalObtainIcon.SetActive(false);
                     if (card._externalObtainIcon) card._externalObtainIcon.SetActive(false);
@@ -304,7 +308,7 @@ namespace OutfitManager
                 if (!fallback)
                 {
                     row.Fallback.enabled = !entry.Sprite;
-                    row.Fallback.text = entry.Finished ? "No image" : "…";
+                    row.Fallback.text = entry.Finished ? Strings.Get("No image") : "…";
                 }
                 bool selected = id == (entry.Upper ? fittingTop : fittingBottom);
                 if (row.Trader)
@@ -407,7 +411,7 @@ namespace OutfitManager
                 string query = search.text.Trim();
                 filtered.Clear();
                 bool split = columns == 2 && category == 0;
-                heading.text = split || category == 1 ? "Upper body" : category == 2 ? "Lower body" : "Clothing";
+                heading.text = split || category == 1 ? Strings.Game("Upper body", "Upper body") : category == 2 ? Strings.Game("Lower body", "Lower body") : Strings.Get("Clothing");
                 lowerHeading.enabled = split;
                 upperEntries.Clear();
                 lowerEntries.Clear();

@@ -75,6 +75,7 @@ namespace OutfitManager
                     loadingPreview.enabled = false;
                 return;
             }
+            if (preview && preview.RefreshLighting()) ResetCardImages();
             UpdateRow();
             UpdateClothingHover(Input.mousePosition);
             if (hoverCard != null) Refresh(hoverCard);
@@ -91,7 +92,7 @@ namespace OutfitManager
             if (!texture)
             {
                 if (preview.Failed(card.Outfit.Top, card.Outfit.Bottom, controller.ShowGear))
-                    card.Placeholder.text = "Preview unavailable";
+                    card.Placeholder.text = Strings.Get("Preview unavailable");
                 return;
             }
             card.Image.texture = texture;
@@ -157,12 +158,12 @@ namespace OutfitManager
             header.gameObject.AddComponent<OutfitWindowDrag>().Bind(this,false);
             Flexible(header,width,height,wide:true);
             var caption=header.GetComponentInChildren<TMP_Text>(true);
-            SetNativeCaption(caption,"OUTFIT MANAGER");
+            SetNativeCaption(caption,Strings.Get("Outfit manager").ToUpperInvariant());
             caption.alignment=TextAlignmentOptions.MidlineLeft;
             caption.fontSize=19;
             Place(caption.rectTransform,10,0,width-58,31);
             Flexible(caption.rectTransform,width-2,31,wide:true);
-            var gear=(RectTransform)NativeGearToggle(surface,116,controller.ShowGear,ToggleGear).transform;
+            var gear=(RectTransform)NativeToggle(surface,116,controller.ShowGear,ToggleGear).transform;
             Place(gear,width-128,39,116,26);
             Flexible(gear,width,height,right:true);
             var button=Instantiate(context._gridWindowTemplate._closeButton,surface,false);
@@ -223,7 +224,7 @@ namespace OutfitManager
             }
             ResizeGallery(Plugin.GallerySize.Value);
             if (outfits.Count == 0)
-                Label(content, "No saved outfits yet.", 8, 0, available-16, 34, 14, Ink);
+                Label(content, Strings.Get("No saved outfits yet."), 8, 0, available-16, 34, 14, Ink);
             float footerY=height-40;
             var footerLine=Box(surface,"Footer separator",8,listBottom+3,width-16,1);
             Skin(footerLine,ImageAt(presetList,"Separator"),Accent);
@@ -235,18 +236,18 @@ namespace OutfitManager
                 CopyDecoration(source.transform,"BGBorder",rect);
                 return rect;
             }
-            var save=Command("Save current outfit",10,footerY,174,()=>{ saving=true; DrawPopup(); });
+            var save=Command(Strings.Get("Save current outfit"),10,footerY,174,()=>{ saving=true; DrawPopup(); });
             Flexible(save,width,height,bottom:true);
-            var create=Command("Create new outfit",192,footerY,168,OpenFittingRoom);
+            var create=Command(Strings.Get("Create new outfit"),192,footerY,168,OpenFittingRoom);
             Flexible(create,width,height,bottom:true);
-            string count=outfits.Count+(outfits.Count==1 ? " saved outfit" : " saved outfits");
+            string count=Strings.Format("Saved outfits: {0}", outfits.Count);
             status = Label(surface, string.IsNullOrEmpty(message) ? count : message, 12, footerY - 28, width - 24, 23, 14, Ink);
             Flexible(status.rectTransform,width,height,wide:true,bottom:true);
             if (saving)
             {
-                nameField = NativeTextInput(surface,"Outfit name",10,footerY-64,width-92,31);
+                nameField = NativeTextInput(surface,Strings.Get("Outfit name"),10,footerY-64,width-92,31);
                 Flexible((RectTransform)nameField.transform,width,height,wide:true,bottom:true);
-                var confirm=Command("Save",width-76,footerY-64,66,Save);
+                var confirm=Command(Strings.Game("UI/MagPreset/Save", "Save"),width-76,footerY-64,66,Save);
                 Flexible(confirm,width,height,right:true,bottom:true);
                 nameField.ActivateInputField();
             }
@@ -265,26 +266,32 @@ namespace OutfitManager
 
         void AddSizeSlider(float width)
         {
-            Label(surface, "Preview size", 12, 38, 96, 28, 14, Ink);
+            Label(surface, Strings.Get("Preview size"), 12, 38, 96, 28, 14, Ink);
+            AddNumberSlider(surface,"Preview size",110,42,Mathf.Min(120,width-275),29,1,5,Plugin.GallerySize.Value,value =>
+            {
+                Plugin.GallerySize.Value = value;
+                ResizeGallery(value);
+            });
+        }
+
+        void AddNumberSlider(RectTransform parent,string name,float x,float y,float width,float inputWidth,
+            int min,int max,int current,Action<int> changed)
+        {
             var template=Array.Find(Resources.FindObjectsOfTypeAll<NumberSlider>(),s=>s.name=="Mouse Sensitivity");
-            var control=Instantiate(template,surface,false);
-            control.name="Preview size";
-            Place((RectTransform)control.transform,110,42,Mathf.Min(120,width-275),20);
+            var control=Instantiate(template,parent,false);
+            control.name=name;
+            Place((RectTransform)control.transform,x,y,width,20);
             // The stock slider includes a numeric field anchored outside the end of its track.
-            Place((RectTransform)control._valueInput.transform,control.RectTransform.rect.width+6,-3,29,26);
+            Place((RectTransform)control._valueInput.transform,control.RectTransform.rect.width+6,-3,inputWidth,26);
             control.gameObject.SetActive(true);
-            control.Show(1,5,"0");
+            control.Show(min,max,"0");
             control._slider.wholeNumbers=true;
-            control.SetCurrentValue(Plugin.GallerySize.Value);
+            control.SetCurrentValue(current);
             var knob=control._slider.handleRect;
             Stretch((RectTransform)knob.parent);
             knob.anchoredPosition=new Vector2(knob.anchoredPosition.x,0);
             knob.sizeDelta=new Vector2(knob.sizeDelta.x,-2);
-            control.Bind(value=>
-            {
-                Plugin.GallerySize.Value = Mathf.RoundToInt(value);
-                ResizeGallery(Plugin.GallerySize.Value);
-            });
+            control.Bind(value => changed(Mathf.RoundToInt(value)));
         }
 
         void ResizeGallery(int size)
@@ -315,6 +322,11 @@ namespace OutfitManager
         void ToggleGear(bool selected)
         {
             controller.ShowGear = selected;
+            ResetCardImages();
+        }
+
+        void ResetCardImages()
+        {
             foreach (var card in cards) ResetImage(card);
             if (hoverCard != null) ResetImage(hoverCard);
         }
@@ -323,7 +335,7 @@ namespace OutfitManager
         {
             card.Image.texture = null;
             card.Image.color = Color.clear;
-            card.Placeholder.text = "Loading preview…";
+            card.Placeholder.text = Strings.Get("Loading preview…");
             card.Placeholder.enabled = true;
         }
 
@@ -361,7 +373,7 @@ namespace OutfitManager
             var fit = holder.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = .7f;
-            var placeholder = Label(frame, "Loading preview…", 0, 0, w, h, 12, Accent, TextAnchor.MiddleCenter);
+            var placeholder = Label(frame, Strings.Get("Loading preview…"), 0, 0, w, h, 12, Accent, TextAnchor.MiddleCenter);
             return new PreviewCard { Image = raw, Outfit = outfit, Placeholder = placeholder };
         }
 
@@ -370,7 +382,7 @@ namespace OutfitManager
             string error = controller.Save(nameField.text);
             if (error != null) { status.text = error; return; }
             saving = false;
-            message = "Outfit saved.";
+            message = Strings.Get("Outfit saved.");
             RefreshChoices();
             DrawPopup();
         }

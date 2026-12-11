@@ -23,6 +23,10 @@ namespace OutfitManager
         private GameObject stage;
         private Camera studioCamera;
         private Transform lightRig;
+        private Light keyLight, fillLight, lowerLight;
+        private int appliedLightPercent, appliedLightAngle;
+        private static int EffectiveLightAngle => Plugin.SculptedLighting.Value ? Plugin.StudioLightAngle.Value : 0;
+        private bool sculptedLighting;
         private RenderTexture target;
         private readonly Vector3[] corners = new Vector3[4];
         private LODGroup[] detailGroups = Array.Empty<LODGroup>();
@@ -103,7 +107,7 @@ namespace OutfitManager
                 request.Token.ThrowIfCancellationRequested();
                 var body = next.PlayerBody;
                 if (!body || !next.ModelPlayerPoser)
-                    throw new InvalidOperationException("The game could not load the PMC model.");
+                    throw new InvalidOperationException(Strings.Get("The game could not load the PMC model."));
 
                 var poseTime = CapturePoseTime();
                 ReleaseModel();
@@ -113,7 +117,7 @@ namespace OutfitManager
                 CreateCamera(body, layer);
                 ApplyPoseAt(poseTime);
                 if (UsesWeapon(PoseIndex) && !armed)
-                    Status?.Invoke("Equip a firearm on your PMC to see this pose.");
+                    Status?.Invoke(Strings.Get("Equip a firearm on your PMC to see this pose."));
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested) { }
             catch (Exception error)
@@ -123,7 +127,7 @@ namespace OutfitManager
                     if (model == next)
                         ReleaseScene();
                     Plugin.Log.LogWarning("Studio preview: " + error);
-                    Status?.Invoke("Studio preview unavailable. " + error.Message);
+                    Status?.Invoke(Strings.Get("Studio preview unavailable.") + " " + error.Message);
                 }
             }
             finally
@@ -178,8 +182,11 @@ namespace OutfitManager
             // Move the softbox lights with the camera so the back of an outfit is also visible.
             lightRig = new GameObject("Studio light rig").transform;
             lightRig.SetParent(studioCamera.transform, false);
-            AddLight(new Vector3(-1.4f, 1.2f, -2.2f), layer, 2.5f);
-            AddLight(new Vector3(1.6f, 0.6f, -1.8f), layer, 1.25f);
+            keyLight = AddLight(new Vector3(-1.4f, 1.2f, -2.2f), layer);
+            fillLight = AddLight(new Vector3(1.6f, 0.4f, -1.8f), layer);
+            // Low frontal fill brings out folds in trousers and the underside of a rig.
+            lowerLight = AddLight(new Vector3(0f, -0.85f, -1.8f), layer);
+            ApplyLighting();
             Resize();
             studioCamera.enabled = true;
         }
@@ -191,21 +198,41 @@ namespace OutfitManager
             return child.AddComponent<T>();
         }
 
-        private void AddLight(Vector3 position, int layer, float intensity)
+        private Light AddLight(Vector3 position, int layer)
         {
             var light = AddChild<Light>(lightRig, "Studio light");
             light.type = LightType.Point;
             light.renderMode = LightRenderMode.ForcePixel;
             light.cullingMask = 1 << layer;
             light.range = 6f;
-            light.intensity = intensity;
             light.transform.localPosition = position;
+            return light;
+        }
+
+        private void ApplyLighting()
+        {
+            appliedLightPercent = Plugin.StudioLightPercent.Value;
+            float scale = appliedLightPercent / 100f;
+            sculptedLighting = Plugin.SculptedLighting.Value;
+            keyLight.transform.localPosition = sculptedLighting ? new Vector3(-1.8f, 1.65f, -1.45f) : new Vector3(-1.4f, 1.2f, -2.2f);
+            keyLight.type = sculptedLighting ? LightType.Spot : LightType.Point;
+            keyLight.transform.localRotation = Quaternion.LookRotation(-keyLight.transform.localPosition);
+            keyLight.spotAngle = 75f;
+            keyLight.shadows = sculptedLighting ? LightShadows.Soft : LightShadows.None;
+            keyLight.shadowStrength = 0.55f;
+            keyLight.intensity = (sculptedLighting ? 4.2f : 2.5f) * scale;
+            fillLight.intensity = (sculptedLighting ? 0.85f : 1.45f) * scale;
+            // In the sculpted setup the third lamp traces the far shoulder and pack.
+            lowerLight.transform.localPosition = sculptedLighting ? new Vector3(1.1f, 1f, 1.35f) : new Vector3(0f, -0.85f, -1.8f);
+            lowerLight.intensity = (sculptedLighting ? 2.2f : 0.65f) * scale;
         }
 
         private void LateUpdate()
         {
-            if (studioCamera)
-                Resize();
+            if (!studioCamera) return;
+            if (appliedLightAngle != EffectiveLightAngle) PositionLights();
+            if (appliedLightPercent != Plugin.StudioLightPercent.Value || sculptedLighting != Plugin.SculptedLighting.Value) ApplyLighting();
+            Resize();
         }
 
         private void Resize()
@@ -254,7 +281,14 @@ namespace OutfitManager
             studioCamera.transform.position = focus + direction * distance;
             studioCamera.transform.LookAt(focus, Vector3.up);
             studioCamera.farClipPlane = distance + 4f;
-            lightRig.SetPositionAndRotation(center, studioCamera.transform.rotation);
+            PositionLights();
+        }
+
+        private void PositionLights()
+        {
+            appliedLightAngle = EffectiveLightAngle;
+            var rotation = Quaternion.AngleAxis(-appliedLightAngle, Vector3.up) * studioCamera.transform.rotation;
+            lightRig.SetPositionAndRotation(center, rotation);
         }
 
         public void OnDrag(PointerEventData e)

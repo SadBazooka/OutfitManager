@@ -31,7 +31,7 @@ namespace OutfitManager
         internal static Profile GetProfile(OverallScreen screen)
         {
             if (!screen || !Profiles.TryGetValue(screen, out var profile))
-                throw new InvalidOperationException("Open your PMC’s Overall screen to use outfits.");
+                throw new InvalidOperationException(Strings.Get("Open your PMC’s Overall screen to use outfits."));
             return profile;
         }
 
@@ -69,7 +69,7 @@ namespace OutfitManager
         {
             panel = screen.PlayerModelWithStatsWindow._clothingPanel;
             if (!panel || !panel.isActiveAndEnabled || !Pickers.TryGetValue(panel, out var options))
-                throw new InvalidOperationException("The clothing picker is unavailable here.");
+                throw new InvalidOperationException(Strings.Get("The clothing picker is unavailable here."));
             return options;
         }
 
@@ -93,7 +93,7 @@ namespace OutfitManager
                 if (suite != null)
                     return suite.Id.ToString();
             }
-            throw new InvalidOperationException("Choose an available top and bottom before saving.");
+            throw new InvalidOperationException(Strings.Get("Choose an available top and bottom before saving."));
         }
 
         internal static void Equip(OverallScreen screen, string top, string bottom)
@@ -103,12 +103,12 @@ namespace OutfitManager
             var upper = panel._upperButtonDropDown;
             var lower = panel._lowerButtonDropDown;
             if (!upper.Interactable || !lower.Interactable)
-                throw new InvalidOperationException("The game has temporarily disabled clothing changes.");
+                throw new InvalidOperationException(Strings.Get("The game has temporarily disabled clothing changes."));
 
             int upperIndex = options.Tops.FindIndex(suite => suite.Id.ToString() == top);
             int lowerIndex = options.Bottoms.FindIndex(suite => suite.Id.ToString() == bottom);
             if (upperIndex < 0 || lowerIndex < 0)
-                throw new InvalidOperationException("This outfit contains clothing no longer available to this PMC.");
+                throw new InvalidOperationException(Strings.Get("This outfit contains clothing no longer available to this PMC."));
 
             // UpdateValue(true) invokes the same callbacks as selecting rows in the native menus.
             Select(upper, upperIndex, options.Tops[upperIndex], body);

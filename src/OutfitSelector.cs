@@ -14,6 +14,8 @@ namespace OutfitManager
         DropDownBox lowerPicker, outfitDropdown;
         RectTransform clothingRow, wttRow, wttControl, managerButton, outfitButton, rowIcon;
         OverallScreen overall;
+        Transform backportUpperCell;
+        Action unsubscribeLocale;
         int lastTop, lastBottom;
         float nextRowLookup, outfitListHeight;
         Rect managerRect;
@@ -50,6 +52,19 @@ namespace OutfitManager
             outfitDropdown.gameObject.SetActive(true);
             managerButton = ManagerButton(lowerPicker);
             RefreshChoices();
+            var culture = EFT.LocalizationManager.Instance.Culture;
+            unsubscribeLocale = EFT.LocalizationManager.Instance.AddLocaleUpdateListener(() => {
+                var current = EFT.LocalizationManager.Instance.Culture;
+                if (current == culture || !managerButton) return;
+                culture = current;
+                managerButton.GetComponentInChildren<TMP_Text>(true).text = Strings.Get("Outfit manager");
+                RefreshChoices();
+                if (!surface || fittingRoom) return;
+                var draft = nameField ? nameField.text : null;
+                message = "";
+                DrawPopup();
+                if (nameField && draft != null) nameField.SetTextWithoutNotify(draft);
+            });
             nextRowLookup = 0;
             UpdateRow();
         }
@@ -59,7 +74,7 @@ namespace OutfitManager
             ClearChoices();
             var outfits = controller.Outfits;
             bool empty = outfits.Count == 0;
-            outfitDropdown.Show(empty ? new[]{"No saved outfits"} : outfits.Select(o=>o.Name), index=>!empty);
+            outfitDropdown.Show(empty ? new[]{Strings.Get("No saved outfits")} : outfits.Select(o=>o.Name), index=>!empty);
             DropdownOverlay(outfitDropdown) = root;
             outfitDropdown.AddDisposable(outfitDropdown.OnValueChanged.Subscribe(Equip));
             outfitDropdown.AddDisposable(outfitDropdown.OnDropdownClosed.Subscribe(index=>ClearClothingHover()));
@@ -84,7 +99,7 @@ namespace OutfitManager
                 }
             }
             catch (InvalidOperationException) { }
-            outfitDropdown.SetLabelText("Outfits");
+            outfitDropdown.SetLabelText(Strings.Get("Outfits"));
         }
 
         Rect InRoot(RectTransform source)
@@ -98,7 +113,11 @@ namespace OutfitManager
         void UpdateRow()
         {
             if (!root || !anchor || !trigger) return;
-            bool visible = anchor.gameObject.activeInHierarchy;
+            // Interface 1.1 Backport hides the vanilla dropdown but keeps its geometry.
+            if (!anchor.gameObject.activeInHierarchy && !backportUpperCell)
+                backportUpperCell = anchor.parent.Find("InventoryCustomizationSelector10");
+            bool visible = anchor.gameObject.activeInHierarchy ||
+                (backportUpperCell && backportUpperCell.gameObject.activeInHierarchy);
             if (trigger.gameObject.activeSelf != visible) trigger.gameObject.SetActive(visible);
             if (!visible) { ClearChoices(); if (blocker) ClosePopup(); return; }
             if (!wttControl && Time.unscaledTime >= nextRowLookup)
@@ -143,9 +162,12 @@ namespace OutfitManager
 
         void ReleaseRow()
         {
+            unsubscribeLocale?.Invoke();
+            unsubscribeLocale = null;
             if (outfitDropdown) outfitDropdown.Close();
             outfitDropdown = null;
             wttControl = wttRow = null;
+            backportUpperCell = null;
         }
 
         RectTransform ActionButton(RectTransform parent,string title,float x,float y,float w,float h,Action action,bool commandStyle=false)
@@ -160,7 +182,7 @@ namespace OutfitManager
                     command.name = title;
                     command.OnClick.RemoveAllListeners();
                     command.OnClick.AddListener(() => action());
-                    command.SetRawText(title,16);
+                    SetCommandCaption(command,title);
                     command.gameObject.SetActive(true);
                     var rect = (RectTransform)command.transform;
                     Place(rect,x,y,w,h);
@@ -174,6 +196,7 @@ namespace OutfitManager
             var label = entry.GetComponentInChildren<TMP_Text>(true);
             label.richText = false;
             label.text = title;
+            FitCaption(label);
             var row = (RectTransform)entry.transform;
             Place(row,x,y,w,h);
             entry.gameObject.SetActive(true);
@@ -204,7 +227,8 @@ namespace OutfitManager
             var label = Instantiate(source._currentValueText,face,false);
             label.richText = false;
             label.raycastTarget = false;
-            label.text = face.name;
+            label.text = Strings.Get("Outfit manager");
+            FitCaption(label);
             Stretch(label.rectTransform);
             label.rectTransform.offsetMin = new Vector2(5,0);
             label.rectTransform.offsetMax = new Vector2(-5,0);

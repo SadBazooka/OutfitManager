@@ -17,6 +17,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="locales/*.json" WithCulture="false" LogicalName="OutfitManager.locales.%(Filename).json" />
     <Reference Include="$(ManagedDir)/*.dll" Private="false" />
     <Reference Include="$(SptRoot)/BepInEx/core/BepInEx.dll;$(SptRoot)/BepInEx/core/0Harmony.dll" Private="false" />
   </ItemGroup>

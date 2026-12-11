@@ -21,7 +21,7 @@ namespace OutfitManager
         public OutfitStore(string directory, string profileId)
         {
             if (string.IsNullOrEmpty(profileId) || !profileId.All(char.IsLetterOrDigit))
-                throw new InvalidDataException("The current character has an invalid profile ID.");
+                throw new InvalidDataException(Strings.Get("The current character has an invalid profile ID."));
             path = Path.Combine(directory, profileId + ".json");
             Outfits = Read();
         }
@@ -32,7 +32,7 @@ namespace OutfitManager
             var rows = JsonConvert.DeserializeObject<List<Outfit>>(File.ReadAllText(path));
             if (rows == null || rows.Any(o => o == null || string.IsNullOrWhiteSpace(o.Name)
                     || string.IsNullOrEmpty(o.Top) || string.IsNullOrEmpty(o.Bottom)))
-                throw new InvalidDataException("The saved outfit file contains an incomplete preset.");
+                throw new InvalidDataException(Strings.Get("The saved outfit file contains an incomplete preset."));
             return rows;
         }
 
@@ -53,18 +53,18 @@ namespace OutfitManager
         static int FindOriginal(List<Outfit> rows, Outfit original)
         {
             int index = rows.FindIndex(o => o.Name == original.Name && o.Top == original.Top && o.Bottom == original.Bottom);
-            if (index < 0) throw new InvalidOperationException("This outfit has changed or was deleted. Reopen Overall to refresh it.");
+            if (index < 0) throw new InvalidOperationException(Strings.Get("This outfit has changed or was deleted. Reopen Overall to refresh it."));
             return index;
         }
 
         static Outfit Validated(List<Outfit> rows, string name, string top, string bottom, Outfit except = null)
         {
             name = name?.Trim();
-            if (string.IsNullOrEmpty(name)) throw new ArgumentException("Enter an outfit name.");
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException(Strings.Get("Enter an outfit name."));
             if (string.IsNullOrEmpty(top) || string.IsNullOrEmpty(bottom))
-                throw new InvalidOperationException("Select a top and bottom first.");
+                throw new InvalidOperationException(Strings.Get("Select a top and bottom first."));
             if (rows.Any(o => o != except && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException("That name is in use. Choose another name.");
+                throw new ArgumentException(Strings.Get("That name is in use. Choose another name."));
             return new Outfit { Name = name, Top = top, Bottom = bottom };
         }
 

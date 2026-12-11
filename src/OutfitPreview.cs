@@ -15,12 +15,23 @@ namespace OutfitManager
         private readonly Dictionary<string, Texture2D> thumbnails = new Dictionary<string, Texture2D>();
         private readonly HashSet<string> failed = new HashSet<string>();
         private Profile profile;
+        private int lightingPercent;
         private CancellationTokenSource loading;
 
         public void Bind(OverallScreen screen)
         {
             Clear();
+            lightingPercent = Plugin.StudioLightPercent.Value;
             profile = Clothing.GetProfile(screen);
+        }
+
+        public bool RefreshLighting()
+        {
+            int current = Plugin.StudioLightPercent.Value;
+            if (lightingPercent == current) return false;
+            lightingPercent = current;
+            ClearThumbnails();
+            return true;
         }
 
         private static string Key(string top, string bottom, bool gear) =>
@@ -64,7 +75,7 @@ namespace OutfitManager
                 await loader.Load(dressed, null, 0f, ThirdPersonCustomizationFilter.Default, null,
                     request.Token, Vector3.zero, stage.transform, layer, false, null, false);
                 request.Token.ThrowIfCancellationRequested();
-                thumbnails[key] = Capture(stage, loader.PlayerBody, loader.ModelPlayerPoser.GetComponent<Animator>(), layer);
+                thumbnails[key] = Capture(stage, loader.PlayerBody, loader.ModelPlayerPoser.GetComponent<Animator>(), layer, lightingPercent);
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested) { }
             catch (Exception error)
@@ -105,7 +116,7 @@ namespace OutfitManager
             return copy;
         }
 
-        private static Texture2D Capture(GameObject stage, PlayerBody body, Animator animator, int layer)
+        private static Texture2D Capture(GameObject stage, PlayerBody body, Animator animator, int layer, int lightingPercent)
         {
             const int width = 224;
             const int height = 320;
@@ -146,8 +157,9 @@ namespace OutfitManager
             camera.transform.position = center + front * 3f;
             camera.transform.LookAt(center, Vector3.up);
             var right = camera.transform.right;
-            AddLight(stage, center + front * 2f - right + Vector3.up * 1.4f, layer, 4f);
-            AddLight(stage, center + front + right * 1.6f, layer, 2.1f);
+            float scale = lightingPercent / 100f;
+            AddLight(stage, center + front * 2f - right + Vector3.up * 1.4f, layer, 4f * scale);
+            AddLight(stage, center + front + right * 1.6f, layer, 2.1f * scale);
 
             var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             var previous = RenderTexture.active;
@@ -197,6 +209,11 @@ namespace OutfitManager
         public void Clear()
         {
             profile = null;
+            ClearThumbnails();
+        }
+
+        private void ClearThumbnails()
+        {
             loading?.Cancel();
             loading = null;
             foreach (var texture in thumbnails.Values)
