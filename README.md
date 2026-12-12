@@ -8,22 +8,6 @@ Save a top and pants as a named outfit for your PMC in **SPT 4.1.6**. Try on unl
 
 Close the game and extract the release ZIP into the SPT folder containing `EscapeFromTarkov.exe`. Allow it to replace `BepInEx/plugins/OutfitManager/OutfitManager.dll`, then start the game. Your saved outfits and settings live outside the plugin folder.
 
-## Gear Rack and Kits
-
-Each mannequin has its own clothing selection. Choose any top and pants unlocked for your PMC, including modded clothing and pants normally hidden on mannequins. Hover over a piece to preview it with the other half of that mannequin’s outfit.
-
-| Gear Rack control | What it does |
-| --- | --- |
-| **Fitting room** below the pose | Try combinations and apply them to this mannequin. |
-| **Outfits** below the top | Preview and apply a saved outfit in one click. |
-| **Outfit Manager** below the pants | Open the same gallery you use on Overall. Click a card to dress this mannequin. |
-
-In **Kits → Custom**, select a mannequin to see what your PMC will wear. **Equip** applies the outfit along with the gear. Leaving the top or pants at the mannequin default keeps your PMC’s current clothing for that part. **Exchange** swaps gear only.
-
-The game remembers each mannequin’s choices locally. Some clothing that the base game hides on mannequins may clip.
-
-[![Mannequin clothing and outfit controls in the Gear Rack](screenshots/v1.13.0-gear-rack.jpg)](https://imgur.com/QrFET63)
-
 ## Fitting room
 
 On **Character → Overall**, click **Fitting room** below your stats. Drag to rotate your PMC, right-drag to pan, and scroll to zoom. Use **Try gear** to see how your clothing looks with equipment.
@@ -39,6 +23,22 @@ On **Character → Overall**, click **Fitting room** below your stats. Drag to r
 When opened from the Gear Rack, both **Apply** actions dress the selected mannequin.
 
 To make a variation, load a preset and enter a new name. **New outfit** means saving will create a copy. Keep the original name to stay in **Editing** mode. The buttons change to **Apply and update** and **Update outfit**, and you’ll be asked to confirm before overwriting. Names ignore case and surrounding spaces.
+
+## Gear Rack and Kits
+
+Each mannequin has its own clothing selection. Choose any top and pants unlocked for your PMC, including modded clothing and pants normally hidden on mannequins. Hover over a piece to preview it with the other half of that mannequin’s outfit.
+
+| Gear Rack control | What it does |
+| --- | --- |
+| **Fitting room** below the pose | Try combinations and apply them to this mannequin. |
+| **Outfits** below the top | Preview and apply a saved outfit in one click. |
+| **Outfit Manager** below the pants | Open the same gallery you use on Overall. Click a card to dress this mannequin. |
+
+In **Kits → Custom**, select a mannequin to see what your PMC will wear. **Equip** applies the outfit along with the gear. Leaving the top or pants at the mannequin default keeps your PMC’s current clothing for that part. **Exchange** swaps gear only.
+
+The game remembers each mannequin’s choices locally. Some clothing that the base game hides on mannequins may clip.
+
+[![Mannequin clothing and outfit controls in the Gear Rack](screenshots/v1.13.0-gear-rack.jpg)](https://imgur.com/QrFET63)
 
 ## Gallery and quick switching
 
