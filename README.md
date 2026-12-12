@@ -22,6 +22,8 @@ In **Kits → Custom**, select a mannequin to see what your PMC will wear. **Equ
 
 The game remembers each mannequin’s choices locally. Some clothing that the base game hides on mannequins may clip.
 
+[![Mannequin clothing and outfit controls in the Gear Rack](screenshots/v1.13.0-gear-rack.jpg)](https://imgur.com/QrFET63)
+
 ## Fitting room
 
 On **Character → Overall**, click **Fitting room** below your stats. Drag to rotate your PMC, right-drag to pan, and scroll to zoom. Use **Try gear** to see how your clothing looks with equipment.
