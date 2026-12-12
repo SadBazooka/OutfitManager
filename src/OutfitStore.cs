@@ -9,6 +9,8 @@ namespace OutfitManager
     internal sealed class Outfit
     {
         public string Name { get; set; }
+        internal bool MatchesName(string name) =>
+            string.Equals(Name, name?.Trim(), StringComparison.OrdinalIgnoreCase);
         public string Top { get; set; }
         public string Bottom { get; set; }
     }
@@ -63,7 +65,7 @@ namespace OutfitManager
             if (string.IsNullOrEmpty(name)) throw new ArgumentException(Strings.Get("Enter an outfit name."));
             if (string.IsNullOrEmpty(top) || string.IsNullOrEmpty(bottom))
                 throw new InvalidOperationException(Strings.Get("Select a top and bottom first."));
-            if (rows.Any(o => o != except && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)))
+            if (rows.Any(o => o != except && o.MatchesName(name)))
                 throw new ArgumentException(Strings.Get("That name is in use. Choose another name."));
             return new Outfit { Name = name, Top = top, Bottom = bottom };
         }

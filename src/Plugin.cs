@@ -23,7 +23,7 @@ namespace OutfitManager
     {
         internal const string Id = "local.spt.outfitmanager";
         internal const string DisplayName = "Outfit Manager";
-        internal const string Version = "1.12.0";
+        internal const string Version = "1.13.0";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Gear;
         internal static ConfigEntry<bool> SculptedLighting;
@@ -95,6 +95,20 @@ namespace OutfitManager
     internal sealed class OutfitController
     {
         readonly OverallScreen screen;
+        readonly RackTarget rack;
+        internal OutfitController(RackTarget rack, OutfitStore store)
+        {
+            this.rack = rack;
+            this.store = store;
+        }
+
+        internal void Current(out string top, out string bottom)
+        {
+            if (rack == null) Clothing.Current(screen, out top, out bottom);
+            else if (!rack.TryCurrent(out top, out bottom))
+                throw new InvalidOperationException(Strings.Get("Choose an available top and bottom before saving."));
+        }
+
         readonly OutfitStore store;
         internal OutfitController(OverallScreen screen, OutfitStore store)
         {
@@ -108,7 +122,7 @@ namespace OutfitManager
         {
             try
             {
-                Clothing.Current(screen, out var top, out var bottom);
+                Current(out var top, out var bottom);
                 store.Save(name, top, bottom);
                 return null;
             }
@@ -119,7 +133,8 @@ namespace OutfitManager
         {
             try
             {
-                Clothing.Equip(screen, outfit.Top, outfit.Bottom);
+                if (rack != null) rack.Equip(outfit);
+                else Clothing.Equip(screen, outfit.Top, outfit.Bottom);
                 return null;
             }
             catch (Exception ex) { return Report(ex); }
@@ -129,10 +144,16 @@ namespace OutfitManager
         {
             try
             {
-                if (original == null) store.Save(name, top, bottom);
+                if (original == null || !original.MatchesName(name)) store.Save(name, top, bottom);
                 else store.Update(original, name, top, bottom);
                 return null;
             }
+            catch (Exception ex) { return Report(ex); }
+        }
+
+        internal string Rename(Outfit outfit, string name)
+        {
+            try { store.Update(outfit, name, outfit.Top, outfit.Bottom); return null; }
             catch (Exception ex) { return Report(ex); }
         }
 

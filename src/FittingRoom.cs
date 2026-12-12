@@ -1,6 +1,7 @@
 using System;
 using EFT;
 using EFT.InputSystem;
+using EFT.Communications;
 using EFT.UI;
 using HarmonyLib;
 using TMPro;
@@ -31,17 +32,18 @@ namespace OutfitManager
             if (fittingRoom) return;
             try
             {
-                fittingProfile = Clothing.GetProfile(overall);
-                var tops = Clothing.Choices(overall, true);
-                var bottoms = Clothing.Choices(overall, false);
+                fittingProfile = rack?.Profile ?? Clothing.GetProfile(overall);
+                var tops = rack?.Tops ?? Clothing.Choices(overall, true);
+                var bottoms = rack?.Bottoms ?? Clothing.Choices(overall, false);
                 if (tops.Count == 0 || bottoms.Count == 0)
                     throw new InvalidOperationException(Strings.Get("No clothing is available for this PMC."));
                 // A removed mod can leave a profile wearing a suite absent from its picker.
-                int top = Mathf.Clamp(nativePicker.CurrentIndex, 0, tops.Count - 1);
-                int bottom = Mathf.Clamp(lowerPicker.CurrentIndex, 0, bottoms.Count - 1);
+                int offset = rack == null ? 0 : 1;
+                int top = Mathf.Clamp(nativePicker.CurrentIndex - offset, 0, tops.Count - 1);
+                int bottom = Mathf.Clamp(lowerPicker.CurrentIndex - offset, 0, bottoms.Count - 1);
                 try
                 {
-                    Clothing.Current(overall, out var wornTop, out var wornBottom);
+                    controller.Current(out var wornTop, out var wornBottom);
                     top = tops.FindIndex(s => s.Id.ToString() == wornTop);
                     bottom = bottoms.FindIndex(s => s.Id.ToString() == wornBottom);
                 }
@@ -50,7 +52,7 @@ namespace OutfitManager
                 fittingBottom = bottoms[bottom].Id.ToString();
                 fittingGear = new FittingGear(fittingProfile);
                 showFittingGear = controller.ShowGear;
-                blocker.gameObject.SetActive(false);
+                if (blocker) blocker.gameObject.SetActive(false);
                 MountFittingRoom();
                 var backdrop=FittingBackdrop.Attach(fittingRoom);
                 Canvas.ForceUpdateCanvases();
@@ -59,7 +61,7 @@ namespace OutfitManager
 
                 var header = NativeHeading(fittingRoom,Strings.Get("Fitting room"),12,8,w-24,46);
                 Flexible(header,w,h,wide:true);
-                var back=FittingCommand(overall._backButton,header,Strings.Game("Back", "Back"),w-132,6,96,34,ReturnToManager);
+                var back=FittingCommand(rack == null ? overall._backButton : ItemUiContext.Instance._editBuildNameWindow._saveButtonSpawner,header,Strings.Game("Back", "Back"),w-132,6,96,34,ReturnToManager);
                 Flexible((RectTransform)back.transform,w-24,46,right:true);
                 backgroundChoice=FittingDropdown(header,"Background",FittingBackdrop.Names,
                     Array.IndexOf(FittingBackdrop.Names,Plugin.Background.Value),w-430,7,205,32,false,index=>{
@@ -78,9 +80,10 @@ namespace OutfitManager
                     8,h-77,split-16,28,13,Ink,TextAnchor.MiddleCenter);
                 Flexible(hints.rectTransform,w,h,bottom:true);
 
-                float catalogWidth = w-split-18, catalogHeight = h-170;
-                DrawPresetBar(split,w,h,catalogWidth);
-                var catalogPage = Box(fittingRoom,"Clothing catalog",split,103,catalogWidth,catalogHeight);
+                float catalogWidth = w-split-18;
+                float catalogY = 63 + DrawPresetBar(split,w,h,catalogWidth);
+                float catalogHeight = h-catalogY-67;
+                var catalogPage = Box(fittingRoom,"Clothing catalog",split,catalogY,catalogWidth,catalogHeight);
                 Flexible(catalogPage,w,h,wide:true,tall:true);
                 DrawClothingCatalog(catalogPage,catalogWidth,catalogHeight,tops,bottoms,(upper,i)=>{
                     if (upper) fittingTop=tops[i].Id.ToString();
@@ -164,16 +167,64 @@ namespace OutfitManager
             catch (Exception ex) { loadingPreview.enabled=false; fittingStatus.text=ex.Message; Plugin.Log.LogError(ex); }
         }
 
-        void SaveFitting()
+        void FinishFitting(bool apply, bool save)
         {
-            string error=controller.SaveCombination(outfitName.text,fittingTop,fittingBottom,editingPreset);
-            if(error!=null) { fittingStatus.text=error; return; }
-            string result=editingPreset==null ? Strings.Get("Outfit saved.") : Strings.Get("Outfit updated.");
+            if (presetPrompt != null) return;
+            if (save && string.IsNullOrWhiteSpace(outfitName.text))
+            {
+                Warn(Strings.Get("Enter an outfit name."));
+                outfitName.Select();
+                outfitName.ActivateInputField();
+                return;
+            }
+            if (string.IsNullOrEmpty(fittingTop) || string.IsNullOrEmpty(fittingBottom))
+            {
+                Warn(Strings.Get("Select a top and bottom first."));
+                return;
+            }
+
+            var selected = new Outfit { Top = fittingTop, Bottom = fittingBottom, Name = outfitName.text.Trim() };
+            var original = save && Updating ? editingPreset : null;
+            if (original != null)
+            {
+                ConfirmOverwrite(original, () => CommitFitting(selected, original, apply, save));
+                return;
+            }
+            CommitFitting(selected, null, apply, save);
+        }
+
+        void Warn(string error)
+        {
+            fittingStatus.text = error;
+            NotificationManager.DisplayWarningNotification(error);
+        }
+
+        void CommitFitting(Outfit selected, Outfit original, bool apply, bool save)
+        {
+            if (!fittingRoom) return;
+            string result = null;
+            if (save)
+            {
+                // Finish validation and disk I/O before changing the character.
+                string error = controller.SaveCombination(selected.Name,selected.Top,selected.Bottom,original);
+                if (error != null) { Warn(error); return; }
+                result = Strings.Get(original == null ? "Outfit saved." : "Outfit updated.");
+                editingPreset = selected;
+                RefreshPresetMode();
+                RefreshChoices();
+            }
+            if (apply)
+            {
+                string error = controller.Equip(selected);
+                if (error != null) { Warn(save ? result + " " + error : error); return; }
+                SyncLabel();
+            }
+
             CloseFittingRoom();
-            saving=false;
-            message=result;
-            RefreshChoices();
-            DrawPopup();
+            saving = false;
+            if (apply) ClosePopup();
+            else if (blocker) { message = result; DrawPopup(); }
+            if (save && !blocker) NotificationManager.DisplayMessageNotification(result);
         }
 
         void CloseFittingChoices() { CloseNativeGearWindow(); Discard(choiceLayer); choiceLayer=null; }
@@ -186,6 +237,7 @@ namespace OutfitManager
 
         void CloseFittingRoom()
         {
+            CancelPrompt();
             Plugin.SculptedLighting.SettingChanged -= lightingModeChanged;
             lightingModeChanged = null;
             CloseFittingChoices();
@@ -200,12 +252,24 @@ namespace OutfitManager
             fittingStatus=loadingPreview=null;
             outfitName=null;
             editingPreset=null;
-            fittingSave=null;
+            presetMode=null;
+            applySaveButton=saveButton=null;
             fittingProfile=null;
             fittingGear=null;
         }
 
-        void OnDisable() { if (fittingRoom) ReturnToManager(); }
+        void OnDisable()
+        {
+            if (rack != null && root)
+            {
+                ClearChoices();
+                CloseFittingRoom();
+                ClosePopup();
+            }
+            else if (fittingRoom) ReturnToManager();
+        }
+
+        void OnDestroy() { if (rack != null && root) Close(); }
 
         [HarmonyPatch(typeof(InventoryScreen),"TranslateCommand")]
         static class FittingInput
@@ -215,9 +279,15 @@ namespace OutfitManager
                 if (__0!=ECommand.Escape && __0!=ECommand.ToggleInventory) return true;
                 var picker=__instance.GetComponentInChildren<OutfitPicker>();
                 if(!picker) return true;
-                if(picker.deletePrompt!=null)
+                if (picker.cardMenu && __0 == ECommand.Escape)
                 {
-                    if (__0==ECommand.Escape) picker.CancelDelete();
+                    picker.CloseCardMenu();
+                    __result = InputNode.ETranslateResult.BlockAll;
+                    return false;
+                }
+                if(picker.presetPrompt!=null)
+                {
+                    if (__0==ECommand.Escape) picker.CancelPrompt();
                     __result=InputNode.ETranslateResult.BlockAll;
                     return false;
                 }

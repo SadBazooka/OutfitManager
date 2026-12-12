@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
+using Loader = EFT.Hideout.InventoryEquipmentStashLoader;
 using EFT.UI;
 using UnityEngine;
 
@@ -18,11 +19,13 @@ namespace OutfitManager
         private int lightingPercent;
         private CancellationTokenSource loading;
 
-        public void Bind(OverallScreen screen)
+        public void Bind(OverallScreen screen) => Bind(Clothing.GetProfile(screen));
+
+        internal void Bind(Profile current)
         {
             Clear();
             lightingPercent = Plugin.StudioLightPercent.Value;
-            profile = Clothing.GetProfile(screen);
+            profile = current;
         }
 
         public bool RefreshLighting()
@@ -62,8 +65,11 @@ namespace OutfitManager
                 var visual = profile.GetVisualEquipmentState(false);
                 var clothes = new BodyCustomization(visual.Customization);
                 var solver = Singleton<CustomizationSolver>.Instance;
-                solver.GetSuite(new MongoID(top)).SetClothingsToProfile(clothes);
-                solver.GetSuite(new MongoID(bottom)).SetClothingsToProfile(clothes);
+                // Mannequin defaults identify meshes directly, without a wearable suite.
+                if (top == Loader.MANNEQUIN_BODY_SUIT_ID) clothes[EBodyModelPart.Body] = new MongoID(top);
+                else solver.GetSuite(new MongoID(top)).SetClothingsToProfile(clothes);
+                if (bottom == Loader.MANNEQUIN_LOWER_SUIT_ID) clothes[EBodyModelPart.Feet] = new MongoID(bottom);
+                else solver.GetSuite(new MongoID(bottom)).SetClothingsToProfile(clothes);
 
                 var equipment = PortraitEquipment(visual.Equipment, gear);
                 var dressed = new PlayerVisualRepresentation(visual.Info, clothes, equipment);

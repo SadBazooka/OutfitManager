@@ -1,35 +1,66 @@
 # Outfit Manager
 
-Save your PMC’s top and pants as a named outfit in SPT 4.1.6. Use the fitting room to try unlocked clothing with your gear before saving.
+Save a top and pants as a named outfit for your PMC in **SPT 4.1.6**. Try on unlocked clothing, dress each Gear Rack mannequin, and equip its outfit with its kit.
+
+[Download Outfit Manager](https://github.com/SadBazooka/OutfitManager/releases/latest) · [Release notes](https://github.com/SadBazooka/OutfitManager/releases)
+
+## Install or update
+
+Close the game and extract the release ZIP into the SPT folder containing `EscapeFromTarkov.exe`. Allow it to replace `BepInEx/plugins/OutfitManager/OutfitManager.dll`, then start the game. Your saved outfits and settings live outside the plugin folder.
+
+## Gear Rack and Kits
+
+Each mannequin has its own clothing selection. Choose any top and pants unlocked for your PMC, including modded clothing and pants normally hidden on mannequins. Hover over a piece to preview it with the other half of that mannequin’s outfit.
+
+| Gear Rack control | What it does |
+| --- | --- |
+| **Fitting room** below the pose | Try combinations and apply them to this mannequin. |
+| **Outfits** below the top | Preview and apply a saved outfit in one click. |
+| **Outfit Manager** below the pants | Open the same gallery you use on Overall. Click a card to dress this mannequin. |
+
+In **Kits → Custom**, select a mannequin to see what your PMC will wear. **Equip** applies the outfit along with the gear. Leaving the top or pants at the mannequin default keeps your PMC’s current clothing for that part. **Exchange** swaps gear only.
+
+The game remembers each mannequin’s choices locally. Some clothing that the base game hides on mannequins may clip.
+
+## Fitting room
+
+On **Character → Overall**, click **Fitting room** below your stats. Drag to rotate your PMC, right-drag to pan, and scroll to zoom. Use **Try gear** to see how your clothing looks with equipment.
 
 [![Trying on clothing in the fitting room](screenshots/v1.11.2-fitting-room.jpg)](https://imgur.com/yTCPjBJ)
 
-**Gallery.** Open **Outfit Manager** from the Overall screen to see your saved sets. Click a card to equip it, use the pencil to edit it, or toggle **Show gear** to preview your equipped gear over the clothing.
+| Action | Result |
+| --- | --- |
+| **Apply without saving** | Wear the combination immediately. No name required. |
+| **Apply and save** | Save the named outfit and wear it. |
+| **Save outfit** | Save the combination and keep your current clothes. |
+
+When opened from the Gear Rack, both **Apply** actions dress the selected mannequin.
+
+To make a variation, load a preset and enter a new name. **New outfit** means saving will create a copy. Keep the original name to stay in **Editing** mode. The buttons change to **Apply and update** and **Update outfit**, and you’ll be asked to confirm before overwriting. Names ignore case and surrounding spaces.
+
+## Gallery and quick switching
+
+Open **Outfit Manager** on Overall to save what you’re wearing or browse your gallery. Click a card to equip it. Use the pencil to edit, or right-click a card to edit, rename, or delete it. **Show gear** adds your equipped gear to previews.
 
 [![Saved outfits in the gallery](screenshots/v1.11.2-gallery.png)](https://imgur.com/ZgWdv4b)
 
-**Quick switch.** On **Character → Overall**, open **Outfits** and hover over a name to see its preview beside the list. Click to equip the top and pants together.
+Open **Outfits** and hover over a name to see the combination. Click to equip both pieces.
 
 [![Outfit preview beside the preset dropdown](screenshots/v1.11.2-outfit-hover.png)](https://imgur.com/iyRKz5Y)
 
-**Clothing preview.** Hover over a top or a pair of pants in the regular Overall dropdowns to see it together with the other half of your current outfit.
+Hover over a top or pants in the regular Overall dropdowns to preview the piece with your current clothing.
 
 [![Clothing preview in the Overall dropdown](screenshots/v1.11.2-clothing-hover.png)](https://imgur.com/RKj5Dm4)
 
-## Install
+## Settings and saves
 
-Close the client, extract the ZIP into the SPT folder containing `EscapeFromTarkov.exe`, then start the game. [Download the latest release](https://github.com/SadBazooka/OutfitManager/releases/latest).
+Adjust the previews under **F12 → Outfit Manager**. Set both background sliders to **100%** for automatic framing.
 
-## Use
-
-- **Save** your current clothing from **Overall → Outfit Manager → Save current outfit**.
-- **Create new outfit** opens the fitting room with your unlocked clothing, including modded items. Drag to rotate your PMC, scroll to zoom, and use **Try gear** to try on equipment.
-- **Adjust the preview** under **F12 → Outfit Manager**. Set both background sliders to **100%** for automatic framing.
-
-Each PMC’s outfits are stored in `BepInEx/config/OutfitManager/<profile-id>.json`. Settings are in `BepInEx/config/local.spt.outfitmanager.cfg`.
+- Each PMC’s outfits are stored in `BepInEx/config/OutfitManager/<profile-id>.json`.
+- Settings are stored in `BepInEx/config/local.spt.outfitmanager.cfg`.
 
 ## Build
 
 With .NET SDK 8 or later installed, clone into `<SPT>/source/OutfitManager` and run `dotnet build -c Release` from the repository root. The plugin is written to `bin/OutfitManager.dll`.
 
-If you keep the source elsewhere, pass the path to your SPT 4.1.6 installation with `dotnet build -c Release -p:SptRoot="D:\Games\SPT"`. [MIT license](LICENSE).
+If you keep the source elsewhere, point `SptRoot` at your installation with `dotnet build -c Release -p:SptRoot="D:\Games\SPT"`. [MIT license](LICENSE).

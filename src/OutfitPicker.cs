@@ -59,6 +59,7 @@ namespace OutfitManager
 
         public void Close()
         {
+            if (activeRack == this) activeRack = null;
             CloseFittingRoom();
             ClearClothingHover();
             ClosePopup();
@@ -105,6 +106,7 @@ namespace OutfitManager
         void OpenManager()
         {
             ClearChoices();
+            if (rack != null) activeRack = this;
             saving = false;
             message = "";
             DrawPopup();
@@ -112,7 +114,8 @@ namespace OutfitManager
 
         void ClosePopup()
         {
-            CancelDelete();
+            CloseCardMenu();
+            CancelPrompt();
             HideTip();
             Discard(blocker);
             if (cardIconMaterial) Destroy(cardIconMaterial);
@@ -136,6 +139,7 @@ namespace OutfitManager
             ClosePopup();
             blocker = Box(root, "Dismiss outfits", 0, 0, 0, 0);
             Stretch(blocker);
+            if (rack != null) Paint(blocker, new Color32(0, 0, 0, 105));
             var bounds = ManagerBounds();
             var width = bounds.width;
             var height = bounds.height;
@@ -158,7 +162,9 @@ namespace OutfitManager
             header.gameObject.AddComponent<OutfitWindowDrag>().Bind(this,false);
             Flexible(header,width,height,wide:true);
             var caption=header.GetComponentInChildren<TMP_Text>(true);
-            SetNativeCaption(caption,Strings.Get("Outfit manager").ToUpperInvariant());
+            var title = Strings.Get("Outfit manager");
+            if (rack != null) title += "  /  " + GetComponent<EFT.Hideout.MannequinVisualSwitcher>()._title.text;
+            SetNativeCaption(caption,title.ToUpperInvariant());
             caption.alignment=TextAlignmentOptions.MidlineLeft;
             caption.fontSize=19;
             Place(caption.rectTransform,10,0,width-58,31);
@@ -380,7 +386,14 @@ namespace OutfitManager
         void Save()
         {
             string error = controller.Save(nameField.text);
-            if (error != null) { status.text = error; return; }
+            if (error != null)
+            {
+                status.text = error;
+                EFT.Communications.NotificationManager.DisplayWarningNotification(error);
+                nameField.Select();
+                nameField.ActivateInputField();
+                return;
+            }
             saving = false;
             message = Strings.Get("Outfit saved.");
             RefreshChoices();
@@ -389,6 +402,7 @@ namespace OutfitManager
 
         void Equip(int index)
         {
+            if (index < 0 || index >= controller.Outfits.Count) return;
             string error = controller.Equip(controller.Outfits[index]);
             if (error == null)
             {

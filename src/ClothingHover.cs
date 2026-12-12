@@ -51,6 +51,12 @@ namespace OutfitManager
                     if (fromEnd > presets.Count) return;
                     outfit = presets[presets.Count-fromEnd];
                 }
+                else if (rack != null)
+                {
+                    if (!rack.TryHover(box == nativePicker, fromEnd, out var top, out var bottom)) return;
+                    var label = row.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+                    outfit = new Outfit { Name = label ? label.text : "", Top = top, Bottom = bottom };
+                }
                 else
                 {
                     bool upper = box == nativePicker;
